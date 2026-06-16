@@ -1,4 +1,21 @@
-package org.myweb.flowmat.domain.workflow.api.dto.request;
+﻿package org.myweb.flowmat.domain.workflow.api.dto.request;
 
-public record ProcessConnectionCreateRequest(String workflowId, String fromProcessId, String toProcessId, String itemId) {
+import jakarta.validation.constraints.NotBlank;
+import java.math.BigDecimal;
+
+public record ProcessConnectionCreateRequest(
+    @NotBlank String workflowId,
+    @NotBlank String fromProcessId,
+    @NotBlank String toProcessId,
+    String fromIoId,
+    String toIoId,
+    String itemId,
+    String connectionType,
+    String connectionLabel,
+    BigDecimal flowRate,
+    String unit,
+    BigDecimal delayTimeSec,
+    BigDecimal lossRate,
+    Integer priority
+) {
 }
