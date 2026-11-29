@@ -22,7 +22,10 @@ test('partners: add, filter by role, switch off', async ({ page }) => {
     const { pathname } = new URL(request.url())
     if (await answerAuth(route, pathname)) return
     // The home page the login lands on.
-    if (request.method() === 'GET' && ['/api/projects', '/api/organizations'].includes(pathname)) return ok(route, [])
+    if (request.method() === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications'].includes(pathname)) {
+      return ok(route, [])
+    }
+    if (request.method() === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (pathname === '/api/partners' && request.method() === 'GET') return ok(route, partners)
     if (pathname === '/api/partners' && request.method() === 'POST') {
       const body = request.postDataJSON() as Record<string, unknown>
