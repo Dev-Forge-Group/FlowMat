@@ -1,5 +1,6 @@
 package org.myweb.flowmat.domain.partner.api;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.myweb.flowmat.domain.partner.api.dto.request.PartnerImportRequest;
 import org.myweb.flowmat.domain.partner.api.dto.response.PartnerImportResponse;
@@ -23,7 +24,7 @@ public class PartnerImportController {
 
     /** Adds and changes partners from a file's rows, all or none; a dry run only says what would happen. */
     @PostMapping
-    public ApiResponse<PartnerImportResponse> importPartners(@RequestBody(required = false) PartnerImportRequest request) {
+    public ApiResponse<PartnerImportResponse> importPartners(@Valid @RequestBody(required = false) PartnerImportRequest request) {
         return ApiResponse.ok(service.importPartners(request));
     }
 

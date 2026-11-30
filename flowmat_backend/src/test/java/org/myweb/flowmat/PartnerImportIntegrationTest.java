@@ -90,6 +90,17 @@ class PartnerImportIntegrationTest extends IntegrationTestSupport {
         assertEquals("switched off", off.path("rows").get(0).path("message").asText());
         assertEquals(1, list(project).size());
 
+        // A wrong row does not hold its partner for a later row; a null row is a bad request, not a server error.
+        Map<String, String> badMail = row("C-001", "", "", "", "", "");
+        badMail.put("email", "not-an-address");
+        Map<String, String> phone = row("C-001", "", "", "", "", "");
+        phone.put("phone", "02-333-4444");
+        assertEquals(List.of("error", "update"), actions(call(DEMO_OWNER, post("/partners/import"),
+            request(project, true, List.of(badMail, phone), List.of()), 200)));
+        List<Map<String, String>> withNull = new ArrayList<>();
+        withNull.add(null);
+        call(DEMO_OWNER, post("/partners/import"), Map.of("projectId", project, "dryRun", true, "rows", withNull), 400);
+
         // Viewers cannot import.
         String viewer = member(project, "viewer");
         call(viewer, post("/partners/import"), request(project, true, rows, List.of()), 403);
