@@ -107,3 +107,13 @@ export function useSalesOrderMutations(projectId: string) {
     }),
   }
 }
+
+/** One quote or order, for a document that prints it (docs/architecture/adr/ADR-064-quote-print.md). */
+export function useSalesOrderQuery(salesOrderId: string) {
+  return useQuery<SalesOrderDto>({
+    queryKey: ['sales-order', salesOrderId],
+    enabled: Boolean(salesOrderId),
+    queryFn: async () => unwrapApiResponse(await httpClient.get<ApiEnvelope<SalesOrderDto>>(
+      `/sales-orders/${encodeURIComponent(salesOrderId)}`)),
+  })
+}
