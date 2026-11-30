@@ -155,7 +155,7 @@ public class PartnerImportService {
         } else {
             existing = byName.get(key(name));
         }
-        if (existing != null && !touched.add(existing.getPartnerId())) {
+        if (existing != null && touched.contains(existing.getPartnerId())) {
             throw bad(existing.getPartnerName() + " is already changed by an earlier row.");
         }
         Boolean active = yesNo(row.active());
@@ -186,9 +186,19 @@ public class PartnerImportService {
             null, null);
         Partner checked = new Partner();
         PartnerService.fill(checked, wanted);
-        claim(namesTaken, checked.getPartnerName(), number, byName, existing, "name");
-        if (checked.getPartnerCode() != null) {
-            claim(codesTaken, checked.getPartnerCode(), number, byCode, existing, "code");
+        // Only a row that passes every check holds its partner, name and code, so a wrong row does not block later ones.
+        String nameKey = key(checked.getPartnerName());
+        String codeKey = checked.getPartnerCode() == null ? null : key(checked.getPartnerCode());
+        claim(namesTaken, checked.getPartnerName(), byName, existing, "name");
+        if (codeKey != null) {
+            claim(codesTaken, checked.getPartnerCode(), byCode, existing, "code");
+        }
+        namesTaken.put(nameKey, number);
+        if (codeKey != null) {
+            codesTaken.put(codeKey, number);
+        }
+        if (existing != null) {
+            touched.add(existing.getPartnerId());
         }
         if (existing == null) {
             return new Plan(null, wanted, active);
@@ -211,13 +221,12 @@ public class PartnerImportService {
     }
 
     /** A name or code is one partner's: another partner of the project, or an earlier row, must not hold it. */
-    private static void claim(Map<String, Integer> taken, String value, int number, Map<String, Partner> held, Partner self,
-                              String what) {
+    private static void claim(Map<String, Integer> taken, String value, Map<String, Partner> held, Partner self, String what) {
         Partner holder = held.get(key(value));
         if (holder != null && (self == null || !holder.getPartnerId().equals(self.getPartnerId()))) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "The " + what + " " + value + " is " + holder.getPartnerName() + "'s.");
         }
-        Integer earlier = taken.putIfAbsent(key(value), number);
+        Integer earlier = taken.get(key(value));
         if (earlier != null) {
             throw bad("The " + what + " " + value + " is also on row " + earlier + ".");
         }
