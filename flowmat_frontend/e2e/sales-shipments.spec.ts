@@ -48,8 +48,8 @@ test('sales shipments: ship from suggested stock and print the delivery note', a
     // No company details yet: the note names the project (ADR-056 decision 2).
     if (method === 'GET' && pathname === `/api/billing-profiles/${projectId}`) return ok(route, null)
     if (method === 'GET' && pathname === '/api/sales-orders') return ok(route, [order()])
-    // Nothing is left to plan here (ADR-063).
-    // Nothing to hold here (ADR-064).
+    // Nothing is left to plan here (ADR-065).
+    // Nothing to hold here (ADR-066).
     if (method === 'GET' && /^\/api\/sales-orders\/[^/]+\/reservation-options$/.test(pathname)) {
       return ok(route, { salesOrderId: pathname.split('/')[3], orderNumber: 'SO-0001', lines: [] })
     }

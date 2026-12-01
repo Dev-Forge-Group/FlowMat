@@ -29,7 +29,7 @@ describe('shipmentModel', () => {
     expect(shipmentPayload(options, { l1: [] }, '2041-09-02', '', 'r').error).toBe('Pick what to ship.')
   })
 
-  it('lets a line take what it holds on a record, and shares only the free part with other lines (ADR-064)', () => {
+  it('lets a line take what it holds on a record, and shares only the free part with other lines (ADR-066)', () => {
     const held: ShippingOptionsDto = { salesOrderId: 'so-1', orderNumber: 'SO-0001', lines: [
       { ...options.lines[0], stock: [{ inventoryId: 'made', location: 'B1', lotId: 'lot-m', lotNo: 'M', expiryDate: null,
         availableQuantity: 6, heldForLine: 4 }], suggested: [] },

@@ -51,7 +51,7 @@ export function useOrderLinePlan(projectId: string) {
 }
 
 /**
- * What a line of a confirmed order still needs made (docs/architecture/adr/ADR-063-order-plan-suggestions.md): left to ship, less
+ * What a line of a confirmed order still needs made (docs/architecture/adr/ADR-065-order-plan-suggestions.md): left to ship, less
  * what its open work orders will still make and the free stock it is first in line for (earliest due first); the rest is to plan.
  */
 export interface PlanSuggestionDto {
@@ -68,7 +68,7 @@ export interface PlanSuggestionDto {
   quantity: number
   shippedQuantity: number
   leftToShip: number
-  /** What the line holds (ADR-064); absent from a server before it. */
+  /** What the line holds (ADR-066); absent from a server before it. */
   reservedQuantity?: number
   openWorkOrderQuantity: number
   fromStock: number

@@ -45,8 +45,8 @@ test('sales orders: quote, change, confirm, cancel', async ({ page }) => {
     if (method === 'GET' && pathname === '/api/partners') return ok(route, [customer])
     if (method === 'GET' && pathname === '/api/items') return ok(route, items)
     if (method === 'GET' && pathname === '/api/sales-orders') return ok(route, orders)
-    // Nothing is left to plan here (ADR-063).
-    // Nothing to hold here (ADR-064).
+    // Nothing is left to plan here (ADR-065).
+    // Nothing to hold here (ADR-066).
     if (method === 'GET' && /^\/api\/sales-orders\/[^/]+\/reservation-options$/.test(pathname)) {
       return ok(route, { salesOrderId: pathname.split('/')[3], orderNumber: 'SO-0001', lines: [] })
     }

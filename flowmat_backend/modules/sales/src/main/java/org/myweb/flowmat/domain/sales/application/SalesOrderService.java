@@ -166,7 +166,7 @@ public class SalesOrderService {
     }
 
     /**
-     * Cancels a quote or an order, saying why; the stock its lines still hold is released (ADR-064 decision 6). Cancelling one that
+     * Cancels a quote or an order, saying why; the stock its lines still hold is released (ADR-066 decision 6). Cancelling one that
      * already is answers it as it is.
      */
     @Transactional

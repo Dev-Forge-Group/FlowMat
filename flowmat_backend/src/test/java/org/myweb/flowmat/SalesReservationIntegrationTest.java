@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Stock held for a sales order line (docs/architecture/adr/ADR-064-sales-order-reservations.md), in a project of its own: the LOT
+ * Stock held for a sales order line (docs/architecture/adr/ADR-066-sales-order-reservations.md), in a project of its own: the LOT
  * the line's work order made is offered first and held through inventory's reserve; no other order can ship it, the line's own
  * shipment takes it first, a cancelled shipment holds it again, and releasing or cancelling the order gives it back. Every stock
  * record keeps quantity = sum of its ledger and reserved = sum of its reserved deltas.

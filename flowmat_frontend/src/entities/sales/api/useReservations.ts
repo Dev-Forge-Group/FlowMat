@@ -17,7 +17,7 @@ export interface ReservationStockDto {
 
 /**
  * What each line of a confirmed order can still hold and the stock it can hold, the LOTs its own work orders made first
- * (docs/architecture/adr/ADR-064-sales-order-reservations.md decision 2), with suggested picks.
+ * (docs/architecture/adr/ADR-066-sales-order-reservations.md decision 2), with suggested picks.
  */
 export interface ReservationOptionsDto {
   salesOrderId: string

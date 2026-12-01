@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import lombok.Setter;
 
-/** A reservation request already answered (ADR-064 decision 5): the same request id answers the order as it is. */
+/** A reservation request already answered (ADR-066 decision 5): the same request id answers the order as it is. */
 @Getter
 @Setter
 @Entity

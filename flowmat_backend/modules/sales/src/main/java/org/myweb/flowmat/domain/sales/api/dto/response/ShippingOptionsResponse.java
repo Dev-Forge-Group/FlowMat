@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * What is left to ship of a confirmed order and the stock it can leave from (ADR-054 decision 4): for each order line, the stock
- * records of its item that can be issued, those the line holds first (ADR-064), then earliest expiry, and picks that cover what
+ * records of its item that can be issued, those the line holds first (ADR-066), then earliest expiry, and picks that cover what
  * is left in that order.
  */
 public record ShippingOptionsResponse(String salesOrderId, String orderNumber, List<OrderLine> lines) {
@@ -18,7 +18,7 @@ public record ShippingOptionsResponse(String salesOrderId, String orderNumber, L
 
     /**
      * {@code availableQuantity}: what this line can take from the record, its own reservation there ({@code heldForLine},
-     * ADR-064) included; stock other lines or work orders hold is not.
+     * ADR-066) included; stock other lines or work orders hold is not.
      */
     public record Stock(String inventoryId, String location, String lotId, String lotNo, LocalDate expiryDate,
                         BigDecimal availableQuantity, BigDecimal heldForLine) {

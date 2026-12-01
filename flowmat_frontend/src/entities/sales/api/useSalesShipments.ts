@@ -47,7 +47,7 @@ export interface ShippingStockDto {
   expiryDate: string | null
   /** What this line can take from the record: free stock and what the line holds there. */
   availableQuantity: number
-  /** What this line holds on the record (ADR-064); absent from a server before it. */
+  /** What this line holds on the record (ADR-066); absent from a server before it. */
   heldForLine?: number
 }
 

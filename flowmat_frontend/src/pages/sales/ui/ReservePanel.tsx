@@ -12,7 +12,7 @@ function newRequestId(): string {
 }
 
 /**
- * Holds stock for a confirmed order (docs/architecture/adr/ADR-064-sales-order-reservations.md), such as the LOT its work order
+ * Holds stock for a confirmed order (docs/architecture/adr/ADR-066-sales-order-reservations.md), such as the LOT its work order
  * made, so no other order or work order takes it; a shipment of the line takes it first. The picks start from the server's
  * suggestion; one request id is kept until it is answered, so a repeat after a lost answer does not hold twice. What each line
  * holds is listed with a way to give it back.

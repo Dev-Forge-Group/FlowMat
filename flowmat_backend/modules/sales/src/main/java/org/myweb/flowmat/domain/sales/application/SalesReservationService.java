@@ -49,7 +49,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Stock held for lines of confirmed sales orders (docs/architecture/adr/ADR-064-sales-order-reservations.md), such as the LOT a
+ * Stock held for lines of confirmed sales orders (docs/architecture/adr/ADR-066-sales-order-reservations.md), such as the LOT a
  * line's work order made, so no other order or work order takes it. Stock is held and given back through inventory's public
  * command only (reserve and release), in the same transaction, under the order's row lock; inventory refuses what would break a
  * stock invariant, and this refuses before it what sales must not hold.
@@ -138,7 +138,7 @@ public class SalesReservationService {
     }
 
     /**
-     * Holds stock for lines of a confirmed order, one reserve movement per line (ADR-064 decisions 1-2, 5). A line holds at most
+     * Holds stock for lines of a confirmed order, one reserve movement per line (ADR-066 decisions 1-2, 5). A line holds at most
      * what is left to ship of it; a second hold on the same record adds to the line's reservation there. The same request id
      * answers the order as it is, so a repeat after a lost answer holds no more.
      */
@@ -279,7 +279,7 @@ public class SalesReservationService {
         return orderService.get(order.getSalesOrderId());
     }
 
-    /** Gives back what a reservation still holds, saying why if wanted (ADR-064 decision 4). A repeat answers the order as it is. */
+    /** Gives back what a reservation still holds, saying why if wanted (ADR-066 decision 4). A repeat answers the order as it is. */
     @Transactional
     public SalesOrderResponse release(String reservationId, SalesReservationReleaseRequest request) {
         String orderId = reservations.findOrderIdOf(reservationId).orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
@@ -293,7 +293,7 @@ public class SalesReservationService {
         return orderService.get(order.getSalesOrderId());
     }
 
-    /** The LOTs the line's work orders made, by line id (ADR-063 decision 3). */
+    /** The LOTs the line's work orders made, by line id (ADR-065 decision 3). */
     private Map<String, Set<String>> madeLots(String projectId, List<SalesOrderLine> lines) {
         if (lines.isEmpty()) {
             return Map.of();

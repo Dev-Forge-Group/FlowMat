@@ -21,12 +21,12 @@ export interface SalesOrderLineDto {
   shippedQuantity: number
   /** The work orders made for this line (ADR-055); absent from a server before it. */
   workOrders?: { workOrderId: string; workOrderNumber: string | null; status: string; targetQuantity: number | null }[]
-  /** What the line still holds (ADR-064); absent from a server before it. */
+  /** What the line still holds (ADR-066); absent from a server before it. */
   reservedQuantity?: number
   reservations?: SalesOrderReservationDto[]
 }
 
-/** Stock a line still holds on one record (docs/architecture/adr/ADR-064-sales-order-reservations.md). */
+/** Stock a line still holds on one record (docs/architecture/adr/ADR-066-sales-order-reservations.md). */
 export interface SalesOrderReservationDto {
   reservationId: string
   inventoryId: string
