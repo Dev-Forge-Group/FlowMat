@@ -16,7 +16,7 @@ import org.myweb.flowmat.domain.sales.repository.SalesOrderReservationRepository
 import org.springframework.stereotype.Component;
 
 /**
- * The stock sales order lines hold (docs/architecture/adr/ADR-064-sales-order-reservations.md), as the order, its shipments and
+ * The stock sales order lines hold (docs/architecture/adr/ADR-066-sales-order-reservations.md), as the order, its shipments and
  * its cancellation read and release it. Callers hold the order's row lock; stock moves through inventory's public command only.
  */
 @Component
@@ -58,7 +58,7 @@ class SalesReservations {
         reservations.saveAndFlush(reservation);
     }
 
-    /** Releases everything the order still holds, as cancelling it does (ADR-064 decision 6). */
+    /** Releases everything the order still holds, as cancelling it does (ADR-066 decision 6). */
     void releaseAll(String salesOrderId, String note, String actor) {
         for (SalesOrderReservation reservation : reservations.findAllBySalesOrderIdOrderByCreatedAtAscReservationIdAsc(salesOrderId)) {
             release(reservation, note, actor);

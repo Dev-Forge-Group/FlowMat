@@ -42,7 +42,7 @@ test('order to plan: a confirmed order line plans a work order that names it', a
     // Planned from the line on the flow that makes bread.
     const line = page.getByRole('region', { name: 'Production' }).getByRole('group', { name: 'Production for line 1' })
     await expect(line).toContainText('6 left to make')
-    // Nothing in stock and no work order yet: the suggestion (ADR-063) is all 6, and the plan starts there.
+    // Nothing in stock and no work order yet: the suggestion (ADR-065) is all 6, and the plan starts there.
     await expect(line.getByRole('note', { name: 'Suggestion for line 1' }))
       .toHaveText('Plan 6 more: 0 coming from work orders, 0 from free stock.')
     await line.getByRole('button', { name: 'Plan production' }).click()

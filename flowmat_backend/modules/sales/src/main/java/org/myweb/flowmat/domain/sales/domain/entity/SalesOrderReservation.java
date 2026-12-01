@@ -10,7 +10,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Stock of one record held for one sales order line (docs/architecture/adr/ADR-064-sales-order-reservations.md), with the place
+ * Stock of one record held for one sales order line (docs/architecture/adr/ADR-066-sales-order-reservations.md), with the place
  * and LOT number as they were. Its id is the reference of the reserve and release movements it made; what it still holds is what
  * it reserved less what shipments took and what was released.
  */

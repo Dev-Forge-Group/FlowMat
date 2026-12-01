@@ -111,7 +111,7 @@ public class SalesShipmentService {
 
     /**
      * For each line of the order, what is left to ship and the stock it can leave from: records of its item that are not
-     * quarantined, have stock available to it (free, or held by this line, ADR-064) and a usable, unexpired LOT; those it holds
+     * quarantined, have stock available to it (free, or held by this line, ADR-066) and a usable, unexpired LOT; those it holds
      * first, then earliest expiry, records without one after, oldest first within. The picks take what the line holds first, then
      * free stock earliest expiry first, not counting free stock already picked for an earlier line.
      */
@@ -188,7 +188,7 @@ public class SalesShipmentService {
 
     /**
      * Ships lines of a confirmed order from stock records, one stock issue per line (ADR-054 decisions 1-3). A line takes first
-     * what it holds on the record (ADR-064 decision 3), then free stock; the issue gives up that much of the reservation too. The
+     * what it holds on the record (ADR-066 decision 3), then free stock; the issue gives up that much of the reservation too. The
      * same request id answers the shipment it already made, so a repeat after a lost answer takes no more stock.
      */
     @Transactional
@@ -356,7 +356,7 @@ public class SalesShipmentService {
 
     /**
      * Cancels a shipment, saying why: inventory reverses its issues, checked against today's stock, and what a line took from its
-     * order line's reservation is held again (ADR-064 decision 3). A repeat answers it as it is.
+     * order line's reservation is held again (ADR-066 decision 3). A repeat answers it as it is.
      */
     @Transactional
     public SalesShipmentResponse cancel(String shipmentId, SalesShipmentCancelRequest request) {

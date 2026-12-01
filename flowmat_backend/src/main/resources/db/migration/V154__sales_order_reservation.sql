@@ -1,4 +1,4 @@
--- V154: Stock held for a sales order line (docs/architecture/adr/ADR-064-sales-order-reservations.md), such as the LOT its work
+-- V154: Stock held for a sales order line (docs/architecture/adr/ADR-066-sales-order-reservations.md), such as the LOT its work
 -- order made. One row per order line and stock record; the stock is held through inventory's public command only (reserve and
 -- release movements referencing the row), and the row keeps how much it held, how much its shipments took and how much was
 -- released, so what it still holds is the difference. The stock record is kept by id with its place and LOT number as they

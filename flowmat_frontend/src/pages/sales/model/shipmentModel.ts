@@ -21,7 +21,7 @@ const DECIMAL = /^\d{1,10}(\.\d{1,4})?$/
 
 /**
  * The shipment to send, or why not: each pick more than 0 with at most four decimals, no line past what is left, no stock record
- * past what it has available. A line takes what it holds on a record first (ADR-064); the rest comes from the record's free stock,
+ * past what it has available. A line takes what it holds on a record first (ADR-066); the rest comes from the record's free stock,
  * which the lines share. The server checks the same against the stock as it is when the shipment is written.
  */
 export function shipmentPayload(options: ShippingOptionsDto, picks: PicksForm, shippedOn: string, note: string, requestId: string):

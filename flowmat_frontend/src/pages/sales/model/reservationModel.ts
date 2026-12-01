@@ -3,7 +3,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 import { t } from '../../../shared/i18n/t'
 import type { PicksForm } from './shipmentModel'
 
-/** Starts from the server's suggestion: the LOTs the line's work orders made first, then earliest expiry (ADR-064 decision 2). */
+/** Starts from the server's suggestion: the LOTs the line's work orders made first, then earliest expiry (ADR-066 decision 2). */
 export function suggestedHolds(options: ReservationOptionsDto): PicksForm {
   return Object.fromEntries(options.lines.map((line) => [line.orderLineId,
     line.suggested.map((pick) => ({ inventoryId: pick.inventoryId, quantity: String(pick.quantity) }))]))

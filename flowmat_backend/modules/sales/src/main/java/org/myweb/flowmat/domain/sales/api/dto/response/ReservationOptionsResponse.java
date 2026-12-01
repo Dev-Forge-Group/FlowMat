@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * What each line of a confirmed order can still hold and the stock it can hold (ADR-064 decision 2): records of its item that a
+ * What each line of a confirmed order can still hold and the stock it can hold (ADR-066 decision 2): records of its item that a
  * shipment could take, the LOTs its own work orders made first, then earliest expiry first; picks fill what is left in that order.
  */
 public record ReservationOptionsResponse(String salesOrderId, String orderNumber, List<OrderLine> lines) {

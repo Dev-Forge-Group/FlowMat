@@ -3,7 +3,7 @@ import { answerAuth, mockedLogin, ok } from './support/mockApi'
 
 test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
-// Holding stock for a confirmed order (ADR-064): the LOT the line's work order made is offered first and marked; holding sends the
+// Holding stock for a confirmed order (ADR-066): the LOT the line's work order made is offered first and marked; holding sends the
 // suggested picks with one request id; the order then lists what it holds, its shipment offers that stock first, and releasing
 // gives it back.
 test('sales reservations: hold the LOT made for a line, ship it first, release it', async ({ page }) => {

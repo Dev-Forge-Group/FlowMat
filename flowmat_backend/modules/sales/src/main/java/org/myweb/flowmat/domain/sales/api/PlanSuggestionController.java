@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** What confirmed orders still need made (docs/architecture/adr/ADR-063-order-plan-suggestions.md); read only. */
+/** What confirmed orders still need made (docs/architecture/adr/ADR-065-order-plan-suggestions.md); read only. */
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/sales-order-plan-suggestions")

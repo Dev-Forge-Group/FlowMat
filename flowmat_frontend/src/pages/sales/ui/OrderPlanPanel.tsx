@@ -15,7 +15,7 @@ function newRequestId(): string {
 /**
  * Production for a confirmed order (docs/architecture/adr/ADR-055-order-to-plan.md): each line shows the work orders made for it
  * and plans more from a published flow that brings its item; the confirmed plan's draft work order names the line. The suggestion
- * (ADR-063) says how much is still to plan once its work orders and the free stock are counted, and starts the plan at it.
+ * (ADR-065) says how much is still to plan once its work orders and the free stock are counted, and starts the plan at it.
  */
 export function OrderPlanPanel({ projectId, order }: { projectId: string; order: SalesOrderDto }) {
   const suggestions = usePlanSuggestionsQuery(projectId, order.salesOrderId)

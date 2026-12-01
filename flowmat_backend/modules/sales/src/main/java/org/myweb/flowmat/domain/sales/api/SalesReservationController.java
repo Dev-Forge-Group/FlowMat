@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Stock held for sales order lines (docs/architecture/adr/ADR-064-sales-order-reservations.md). */
+/** Stock held for sales order lines (docs/architecture/adr/ADR-066-sales-order-reservations.md). */
 @RestController
 @RequiredArgsConstructor
 public class SalesReservationController {

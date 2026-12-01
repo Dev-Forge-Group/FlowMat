@@ -62,7 +62,7 @@ test('standalone ERP: quote, confirm, ship from LOT stock, delivery note, invoic
     await order.getByRole('button', { name: 'Confirm order' }).click()
     await expect(order.getByRole('heading')).toHaveText('SO-0001 · Confirmed')
 
-    // 3 of the later LOT held for the order (ADR-064): the record keeps them for it.
+    // 3 of the later LOT held for the order (ADR-066): the record keeps them for it.
     const holding = page.getByRole('region', { name: 'Held stock' })
     const hold = holding.getByRole('group', { name: 'Hold for line 1' })
     await expect(hold.getByLabel('Line 1 stock to hold 1')).toHaveValue(soon)
