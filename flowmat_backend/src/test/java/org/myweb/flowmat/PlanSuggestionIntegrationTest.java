@@ -21,7 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * What confirmed orders still need made (docs/architecture/adr/ADR-063-order-plan-suggestions.md), in a project of its own: open
+ * What confirmed orders still need made (docs/architecture/adr/ADR-065-order-plan-suggestions.md), in a project of its own: open
  * lines take, earliest due first, what their own open work orders will still make and then the free stock; the rest is to plan.
  * Reading it makes and holds nothing.
  */

@@ -5,7 +5,7 @@ import { formatQty } from '../../../shared/lib/formatQty'
 
 /**
  * The lines of confirmed orders that still need production once their work orders and the free stock are counted, earliest due
- * first (docs/architecture/adr/ADR-063-order-plan-suggestions.md). Nothing is planned from here: opening the order plans its line.
+ * first (docs/architecture/adr/ADR-065-order-plan-suggestions.md). Nothing is planned from here: opening the order plans its line.
  */
 export function PlanSuggestionsPanel({ projectId, onOpen }: { projectId: string; onOpen: (salesOrderId: string) => void }) {
   const query = usePlanSuggestionsQuery(projectId)

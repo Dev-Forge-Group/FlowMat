@@ -33,7 +33,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Which lines of confirmed orders still need production (docs/architecture/adr/ADR-063-order-plan-suggestions.md). Worked out
+ * Which lines of confirmed orders still need production (docs/architecture/adr/ADR-065-order-plan-suggestions.md). Worked out
  * when read, never kept: the project's open lines take, earliest due first, what their own open work orders will still make and
  * then the free stock of their item that can be shipped; what is left is to plan. Nothing is made or held by reading it.
  */
