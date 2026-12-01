@@ -5,7 +5,7 @@ test.use({ timezoneId: 'UTC', locale: 'en-US' })
 
 // Planning production from a confirmed order line (ADR-055): the flows that make the item are offered; the preview warns when
 // it ends after the due date and asks for a supplier for the shortages; the confirmation names the line as its demand, and the
-// line then shows its work order. The suggestion (ADR-063) lists the line until its work order and the free stock cover it, opens
+// line then shows its work order. The suggestion (ADR-065) lists the line until its work order and the free stock cover it, opens
 // the order from the list and starts the plan at what is left: 8 ordered, 1 free in stock, so 7.
 test('sales order plan: from an order line to a work order that names it', async ({ page }) => {
   const projectId = 'prj-plan'

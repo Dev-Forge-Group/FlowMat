@@ -34,7 +34,7 @@ public interface WorkOrderQuery {
 
     /**
      * What these work orders of the project have made so far, by work order id: the output of their item recorded on actual runs
-     * that are not cancelled, in the item's unit, and the LOTs it went into (docs/architecture/adr/ADR-063-order-plan-suggestions.md).
+     * that are not cancelled, in the item's unit, and the LOTs it went into (docs/architecture/adr/ADR-065-order-plan-suggestions.md).
      * A work order that has made nothing is left out.
      */
     Map<String, WorkOrderOutput> findOutputs(String projectId, Collection<String> workOrderIds);
