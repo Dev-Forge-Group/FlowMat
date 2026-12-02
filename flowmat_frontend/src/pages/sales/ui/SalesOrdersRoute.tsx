@@ -9,6 +9,8 @@ import { useSalesOrderMutations, useSalesOrdersQuery, type SalesOrderDto } from 
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { OrderPlanPanel } from './OrderPlanPanel'
+import { PlanSuggestionsPanel } from './PlanSuggestionsPanel'
+import { ReservePanel } from './ReservePanel'
 import { ShipPanel } from './ShipPanel'
 import { formatQty } from '../../../shared/lib/formatQty'
 import {
@@ -99,6 +101,10 @@ export function SalesOrdersRoute() {
       <Link to={`/projects/${encodeURIComponent(projectId)}/partners`}>{t('Customers are kept under Partners.')}</Link></p>
     <div className="sales-layout">
       <section aria-label={t('Sales order list')} style={{ minWidth: 0, overflowX: 'auto' }}>
+        {editionAllows(edition.data, 'mes') && <PlanSuggestionsPanel projectId={projectId} onOpen={(salesOrderId) => {
+          const found = orders.find((one) => one.salesOrderId === salesOrderId)
+          if (found) start(found)
+        }} />}
         {query.isPending && <p>{t('Loading sales orders...')}</p>}
         {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the sales orders.'))}</p>}
         {query.isSuccess && orders.length === 0 && <p className="inspector-hint">{t('No quotes yet. Write the first one on the right.')}</p>}
@@ -178,6 +184,8 @@ export function SalesOrdersRoute() {
         {open && <button type="button" onClick={() => start(null)}>{t('New quote')}</button>}
       </form>
       {open?.status === 'confirmed' && editionAllows(edition.data, 'mes') && <OrderPlanPanel projectId={projectId} order={orders.find((one) => one.salesOrderId === open.salesOrderId) ?? open} />}
+      {open?.status === 'confirmed' && <ReservePanel key={`hold-${open.salesOrderId}`} projectId={projectId}
+        order={orders.find((one) => one.salesOrderId === open.salesOrderId) ?? open} />}
       {open?.status === 'confirmed' && <ShipPanel key={open.salesOrderId} projectId={projectId} order={open} />}
       </div>
     </div>
