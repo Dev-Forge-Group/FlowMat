@@ -31,7 +31,8 @@ export function QuotePrintRoute() {
   if (query.isPending) return <p className="sales-route">{t('Loading the quote...')}</p>
   if (query.isError || !order) return <p role="alert" className="sales-route">{errorMessage(query.error, t('Could not load the quote.'))}</p>
   const amounts = quoteAmounts(order, taxType)
-  const confirmed = order.status === 'confirmed'
+  // A closed order was confirmed first (ADR-067): it prints as an order confirmation, not as a quote.
+  const confirmed = order.status === 'confirmed' || order.status === 'closed'
 
   return <div className="sales-route quote-print">
     <div className="no-print quote-print-controls">
