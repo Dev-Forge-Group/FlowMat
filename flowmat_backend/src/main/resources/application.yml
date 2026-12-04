@@ -1,4 +1,9 @@
 spring:
+  # Boot 4 ships Jackson 3, but the code and the JSON contract are on Jackson 2 (spring-boot-jackson2, ADR-044):
+  # HTTP messages use the same Jackson 2 ObjectMapper the code injects.
+  http:
+    converters:
+      preferred-json-mapper: jackson2
   application:
     name: flowmat
   servlet:
@@ -61,6 +66,8 @@ springdoc:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
+    # The Swagger UI webjar build.gradle pins (5.35.1, OWASP); springdoc 3.1.1 would otherwise look for 5.32.14.
+    version: 5.35.1
     operations-sorter: method
     tags-sorter: alpha
     display-request-duration: true
@@ -78,6 +85,23 @@ app:
     s3-region: ${STORAGE_S3_REGION:us-east-1}
     s3-endpoint: ${STORAGE_S3_ENDPOINT:}
     s3-path-style: ${STORAGE_S3_PATH_STYLE:false}
+  # A first process drafted from a description (docs/architecture/adr/ADR-047-process-draft-from-a-description.md).
+  # Off unless turned on and given a key; the description is sent to Anthropic's API when it is on.
+  ai:
+    process-draft:
+      enabled: ${APP_AI_PROCESS_DRAFT_ENABLED:false}
+      api-key: ${ANTHROPIC_API_KEY:}
+      model: ${APP_AI_PROCESS_DRAFT_MODEL:claude-opus-5-5}
+      hourly-limit: ${APP_AI_PROCESS_DRAFT_HOURLY_LIMIT:10}
+      # Drafts the whole server may ask for per UTC day: the cost ceiling (ADR-047 decision 4).
+      daily-limit: ${APP_AI_PROCESS_DRAFT_DAILY_LIMIT:30}
+  # How long personal data is kept (docs/operations/personal-data.md P1, P2, §5): a withdrawn user's name and contact, and
+  # login history. The periods are not legally confirmed yet, so the daily sweep is off ("-") until a person sets
+  # APP_PRIVACY_SWEEP_CRON (e.g. "0 40 3 * * *", UTC) after legal review. What it erases cannot be brought back.
+  privacy:
+    withdrawn-retention: ${APP_PRIVACY_WITHDRAWN_RETENTION:P30D}
+    login-history-retention: ${APP_PRIVACY_LOGIN_HISTORY_RETENTION:P365D}
+    sweep-cron: ${APP_PRIVACY_SWEEP_CRON:-}
   auth:
     login-rate-limit:
       account-limit: ${AUTH_LOGIN_ACCOUNT_LIMIT:8}
