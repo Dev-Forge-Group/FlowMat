@@ -42,12 +42,20 @@ test('sales shipments: ship from suggested stock and print the delivery note', a
     const method = request.method()
     if (method === 'GET' && pathname === '/api/projects') return ok(route, [{ projectId, projectName: 'Mill Works', ownerId: 'demo-owner' }])
     if (method === 'GET' && ['/api/organizations', '/api/notifications', '/api/items', '/api/workflows'].includes(pathname)) return ok(route, [])
+    // Nothing came back here (ADR-069).
+    if (method === 'GET' && pathname === '/api/sales-returns') return ok(route, [])
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === '/api/partners') return ok(route, [partner])
     if (method === 'GET' && pathname === '/api/partners/bakery') return ok(route, partner)
     // No company details yet: the note names the project (ADR-056 decision 2).
     if (method === 'GET' && pathname === `/api/billing-profiles/${projectId}`) return ok(route, null)
     if (method === 'GET' && pathname === '/api/sales-orders') return ok(route, [order()])
+    // Nothing is left to plan here (ADR-065).
+    // Nothing to hold here (ADR-066).
+    if (method === 'GET' && /^\/api\/sales-orders\/[^/]+\/reservation-options$/.test(pathname)) {
+      return ok(route, { salesOrderId: pathname.split('/')[3], orderNumber: 'SO-0001', lines: [] })
+    }
+    if (method === 'GET' && pathname === '/api/sales-order-plan-suggestions') return ok(route, [])
     if (method === 'GET' && pathname === '/api/sales-orders/so-1/shipping-options') {
       return ok(route, { salesOrderId: 'so-1', orderNumber: 'SO-0001', lines: [{ orderLineId: 'ol-1', lineNo: 1, itemId: 'bread',
         itemCode: 'BREAD', itemName: 'Bread', unitCode: 'ea', orderedQuantity: 8, shippedQuantity: shipped ? 8 : 0,

@@ -48,11 +48,19 @@ export function preloadShipmentNoteRoute() {
   return shipmentNoteRoutePromise
 }
 
+let quotePrintRoutePromise: Promise<typeof import('../../pages/sales/ui/QuotePrintRoute')> | null = null
+
+export function preloadQuotePrintRoute() {
+  quotePrintRoutePromise ??= import('../../pages/sales/ui/QuotePrintRoute')
+  return quotePrintRoutePromise
+}
+
 let billingRoutePromise: Promise<typeof import('../../pages/billing/ui/BillingRoute')> | null = null
 let invoicePrintRoutePromise: Promise<typeof import('../../pages/billing/ui/InvoicePrintRoute')> | null = null
 let receivablesRoutePromise: Promise<typeof import('../../pages/billing/ui/ReceivablesRoute')> | null = null
 let payablesRoutePromise: Promise<typeof import('../../pages/billing/ui/PayablesRoute')> | null = null
 let crmRoutePromise: Promise<typeof import('../../pages/crm/ui/CrmRoute')> | null = null
+let overviewRoutePromise: Promise<typeof import('../../pages/overview/ui/OverviewRoute')> | null = null
 
 export function preloadBillingRoute() {
   billingRoutePromise ??= import('../../pages/billing/ui/BillingRoute')
@@ -77,4 +85,9 @@ export function preloadPayablesRoute() {
 export function preloadCrmRoute() {
   crmRoutePromise ??= import('../../pages/crm/ui/CrmRoute')
   return crmRoutePromise
+}
+
+export function preloadOverviewRoute() {
+  overviewRoutePromise ??= import('../../pages/overview/ui/OverviewRoute')
+  return overviewRoutePromise
 }
