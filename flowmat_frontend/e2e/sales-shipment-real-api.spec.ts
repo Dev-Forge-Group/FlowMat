@@ -62,18 +62,43 @@ test('standalone ERP: quote, confirm, ship from LOT stock, delivery note, invoic
     await order.getByRole('button', { name: 'Confirm order' }).click()
     await expect(order.getByRole('heading')).toHaveText('SO-0001 · Confirmed')
 
-    // Shipped from the suggested stock: the LOT that expires first, then the next.
+    // 3 of the later LOT held for the order (ADR-066): the record keeps them for it.
+    const holding = page.getByRole('region', { name: 'Held stock' })
+    const hold = holding.getByRole('group', { name: 'Hold for line 1' })
+    await expect(hold.getByLabel('Line 1 stock to hold 1')).toHaveValue(soon)
+    await hold.getByRole('button', { name: 'Remove stock to hold 1 of line 1' }).click()
+    await expect(hold.getByLabel('Line 1 stock to hold 1')).toHaveValue(late)
+    await expect(hold.getByLabel('Line 1 quantity to hold 1')).toHaveValue('3')
+    await holding.getByRole('button', { name: 'Hold stock' }).click()
+    await expect(holding.getByRole('list', { name: 'Stock held for SO-0001' })).toContainText(`LOT LATE-${tag} · 3 held`)
+    expect((await api<{ reservedQuantity: number }>('GET', `/inventories/${late}`)).reservedQuantity).toBe(3)
+
+    // Shipped from the suggested stock: what the order holds first, then the LOT that expires first.
     const shipping = page.getByRole('region', { name: 'Shipping' })
     const line = shipping.getByRole('group', { name: 'Ship line 1' })
-    await expect(line.getByLabel('Line 1 stock 1')).toHaveValue(soon)
-    await expect(line.getByLabel('Line 1 stock 2')).toHaveValue(late)
-    await expect(line.getByLabel('Line 1 quantity 2')).toHaveValue('3')
+    await expect(line.getByLabel('Line 1 stock 1')).toHaveValue(late)
+    await expect(line.getByLabel('Line 1 quantity 1')).toHaveValue('3')
+    await expect(line.getByLabel('Line 1 stock 2')).toHaveValue(soon)
+    await expect(line.getByLabel('Line 1 quantity 2')).toHaveValue('5')
     await shipping.getByRole('button', { name: 'Ship', exact: true }).click()
     await expect(shipping.getByText('Everything on this order has shipped.')).toBeVisible()
     expect((await api<{ quantity: number }>('GET', `/inventories/${soon}`)).quantity).toBe(0)
-    expect((await api<{ quantity: number }>('GET', `/inventories/${late}`)).quantity).toBe(2)
+    const after = await api<{ quantity: number; reservedQuantity: number }>('GET', `/inventories/${late}`)
+    expect(after.quantity).toBe(2)
+    expect(after.reservedQuantity).toBe(0)
     const orders = await api<{ shipping: string }[]>('GET', `/sales-orders?projectId=${projectId}`)
     expect(orders[0].shipping).toBe('full')
+
+    // 1 of the earlier LOT came back for good (ADR-069): it is stock again in that LOT, and the order stays shipped in full.
+    const returns = page.getByRole('region', { name: 'Returns' })
+    const take = returns.getByRole('group', { name: 'Take back' })
+    await take.getByLabel('Shipped line').selectOption({ label: `SH-0001 · SJ-BREAD-${tag} · LOT SOON-${tag} · 5 can come back` })
+    await take.getByLabel('Quantity').fill('1')
+    await take.getByLabel('Reason').fill('Torn bag')
+    await take.getByRole('button', { name: 'Record return' }).click()
+    await expect(returns.getByRole('table', { name: 'Returns of SO-0001' })).toContainText('RT-0001 · SH-0001')
+    expect((await api<{ quantity: number }>('GET', `/inventories/${soon}`)).quantity).toBe(1)
+    expect((await api<{ shipping: string }[]>('GET', `/sales-orders?projectId=${projectId}`))[0].shipping).toBe('full')
 
     // The delivery note names the customer and what left.
     await shipping.getByRole('table', { name: 'Shipments' }).getByRole('link', { name: 'Delivery note' }).click()
@@ -98,10 +123,19 @@ test('standalone ERP: quote, confirm, ship from LOT stock, delivery note, invoic
     expect(invoices[0].totalAmount).toBe(10560)
     expect(invoices[0].partnerBusinessNumber).toBe('220-81-62517')
 
-    // Paid in two goes (ADR-057): 6,000 on the receivables screen leaves 4,560 owed, and the rest settles it.
+    // The returned 1 comes off the invoice (ADR-070): 1,200 + 120 tax, so 9,240 is owed.
+    await page.getByRole('button', { name: 'Credit returns on INV-0001' }).click()
+    const credit = page.getByRole('region', { name: 'Credit notes for INV-0001' })
+    await credit.getByLabel(`RT-0001 · SH-0001 · SJ-BREAD-${tag} · 1 ea · 1,200`).check()
+    await expect(credit.getByLabel('Credit amounts')).toHaveText('Supply 1,200 · Tax 120 · Total 1,320')
+    await credit.getByLabel('Reason').fill('Torn bag')
+    await credit.getByRole('button', { name: 'Issue credit note' }).click()
+    await expect(credit.getByRole('table', { name: 'Credit notes' })).toContainText('CN-0001')
+
+    // Paid in two goes (ADR-057): 6,000 on the receivables screen leaves 3,240 owed, and the rest settles it.
     await page.goto(`/projects/${projectId}/billing/receivables`)
     const owed = page.getByRole('table', { name: 'Receivables' })
-    await expect(owed.getByRole('row', { name: new RegExp(`Corner Bakery ${tag}`) })).toContainText('10,560')
+    await expect(owed.getByRole('row', { name: new RegExp(`Corner Bakery ${tag}`) })).toContainText('9,240')
     const payment = page.getByRole('form', { name: 'Record a payment' })
     await payment.getByRole('combobox', { name: 'Customer', exact: true }).selectOption(customer)
     await payment.getByLabel('Amount (won)').fill('6000')
@@ -109,21 +143,23 @@ test('standalone ERP: quote, confirm, ship from LOT stock, delivery note, invoic
     await payment.getByLabel('Payer or memo').fill('CORNER BAKERY')
     await payment.getByRole('button', { name: 'Record payment' }).click()
     await expect(payment.getByRole('status')).toHaveText('RCV-0001 recorded.')
-    await expect(owed.getByRole('row', { name: new RegExp(`Corner Bakery ${tag}`) })).toContainText('4,560')
+    await expect(owed.getByRole('row', { name: new RegExp(`Corner Bakery ${tag}`) })).toContainText('3,240')
     const rest = await api<{ allocated: number; unapplied: number }>('POST', '/customer-payments', { projectId, partnerId: customer,
-      receivedOn: day(0), amount: 4560, method: 'bank_transfer', reference: null, note: null, allocations: null,
+      receivedOn: day(0), amount: 3240, method: 'bank_transfer', reference: null, note: null, allocations: null,
       requestId: `journey-${tag}` })
-    expect(rest).toMatchObject({ allocated: 4560, unapplied: 0 })
+    expect(rest).toMatchObject({ allocated: 3240, unapplied: 0 })
     await page.reload()
     await expect(page.getByText('Nobody owes anything.')).toBeVisible()
     const settled = await api<{ balance: number; paidAmount: number }[]>('GET', `/sales-invoices?projectId=${projectId}`)
-    expect(settled[0]).toMatchObject({ balance: 0, paidAmount: 10560 })
+    expect(settled[0]).toMatchObject({ balance: 0, paidAmount: 9240, creditedAmount: 1320 })
 
     // The journal for the accounting program (ADR-061): the invoice on the default codes, balanced.
     const journal = await (await request('GET', `/accounting-export?projectId=${projectId}&from=${day(-1)}&to=${day(1)}`)).text()
     expect(journal).toContain(`INV-0001,sales,1,108,외상매출금,10560,0,Corner Bakery ${tag}`)
     expect(journal).toContain('INV-0001,sales,2,401,매출,0,9600')
     expect(journal).toContain('INV-0001,sales,3,255,부가세예수금,0,960')
+    expect(journal).toContain('CN-0001,sales_credit,1,401,매출,1200,0')
+    expect(journal).toContain(`CN-0001,sales_credit,3,108,외상매출금,0,1320,Corner Bakery ${tag}`)
     completed = true
   } finally {
     await fixture.dispose(completed)

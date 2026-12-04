@@ -23,10 +23,12 @@ import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderActionRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderLineRequest;
 import org.myweb.flowmat.domain.sales.api.dto.request.SalesOrderRequest;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderLineResponse;
+import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderReservationView;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderResponse;
 import org.myweb.flowmat.domain.sales.api.dto.response.SalesOrderWorkOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrder;
 import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderLine;
+import org.myweb.flowmat.domain.sales.domain.entity.SalesOrderReservation;
 import org.myweb.flowmat.domain.sales.repository.SalesOrderLineRepository;
 import org.myweb.flowmat.domain.sales.repository.SalesOrderRepository;
 import org.myweb.flowmat.global.exception.BusinessException;
@@ -54,6 +56,7 @@ public class SalesOrderService {
     private final SalesOrderRepository orders;
     private final SalesOrderLineRepository lines;
     private final ShippedQuantities shipped;
+    private final SalesReservations reservations;
     private final WorkOrderQuery workOrders;
     private final PartnerQuery partners;
     private final CatalogQuery catalog;
@@ -75,9 +78,10 @@ public class SalesOrderService {
                 .collect(Collectors.groupingBy(SalesOrderLine::getSalesOrderId));
         Map<String, BigDecimal> sent = shipped.byOrderLine(found.stream().map(SalesOrder::getSalesOrderId).toList());
         Map<String, List<SalesOrderWorkOrder>> made = madeFor(project, byOrder.values().stream().flatMap(List::stream).toList());
+        Map<String, List<SalesOrderReservation>> held = reservations.holding(found.stream().map(SalesOrder::getSalesOrderId).toList());
         return found.stream()
             .map(order -> response(order, byOrder.getOrDefault(order.getSalesOrderId(), List.of()).stream()
-                .sorted(Comparator.comparingInt(SalesOrderLine::getLineNo)).toList(), sent, made))
+                .sorted(Comparator.comparingInt(SalesOrderLine::getLineNo)).toList(), sent, made, held))
             .toList();
     }
 
@@ -108,7 +112,7 @@ public class SalesOrderService {
         order.setOrderNumber(String.format(Locale.ROOT, "SO-%04d", orders.countByProjectId(projectId) + 1));
         orders.saveAndFlush(order);
         lines.saveAllAndFlush(typed);
-        return response(order, typed, Map.of(), Map.of());
+        return response(order, typed, Map.of(), Map.of(), Map.of());
     }
 
     /** Changes a quote whole, from the version the editor loaded; a confirmed or cancelled order is refused (ADR-053 decision 4). */
@@ -129,7 +133,7 @@ public class SalesOrderService {
         touch(order);
         orders.saveAndFlush(order);
         lines.saveAllAndFlush(typed);
-        return response(order, typed, Map.of(), Map.of());
+        return response(order, typed, Map.of(), Map.of(), Map.of());
     }
 
     /**
@@ -158,10 +162,13 @@ public class SalesOrderService {
         order.setConfirmedAt(now());
         touch(order);
         orders.saveAndFlush(order);
-        return response(order, current, Map.of(), Map.of());
+        return response(order, current, Map.of(), Map.of(), Map.of());
     }
 
-    /** Cancels a quote or an order, saying why. Cancelling one that already is answers it as it is. */
+    /**
+     * Cancels a quote or an order, saying why; the stock its lines still hold is released (ADR-066 decision 6). Cancelling one that
+     * already is answers it as it is.
+     */
     @Transactional
     public SalesOrderResponse cancel(String salesOrderId, SalesOrderActionRequest request) {
         SalesOrder order = lock(salesOrderId);
@@ -177,10 +184,65 @@ public class SalesOrderService {
         if (reason == null) {
             throw bad("Say why the order is cancelled.");
         }
+        String actor = access.requireCurrentUserId();
+        reservations.releaseAll(order.getSalesOrderId(), order.getOrderNumber() + " cancelled: " + reason, actor);
         order.setStatus(SalesOrder.CANCELLED);
-        order.setCancelledBy(access.requireCurrentUserId());
+        order.setCancelledBy(actor);
         order.setCancelledAt(now());
         order.setCancelReason(reason);
+        touch(order);
+        orders.saveAndFlush(order);
+        return response(order);
+    }
+
+    /**
+     * Closes a confirmed order that will not ship in full, saying why (ADR-067): the rest is given up, so it no longer ships, plans
+     * or holds stock; what it holds is released. Its shipments stay. Closing one that already is answers it as it is.
+     */
+    @Transactional
+    public SalesOrderResponse close(String salesOrderId, SalesOrderActionRequest request) {
+        SalesOrder order = lock(salesOrderId);
+        access.requireProjectWriteAccess(order.getProjectId());
+        if (SalesOrder.CLOSED.equals(order.getStatus())) {
+            return response(order);
+        }
+        if (!SalesOrder.CONFIRMED.equals(order.getStatus())) {
+            throw new BusinessException(ErrorCode.CONFLICT, order.getOrderNumber() + " is " + order.getStatus()
+                + "; only a confirmed order closes.");
+        }
+        requireVersion(order, request == null ? null : request.expectedVersion());
+        String reason = text(request.reason(), "reason", MAX_NOTE);
+        if (reason == null) {
+            throw bad("Say why the order is closed.");
+        }
+        String actor = access.requireCurrentUserId();
+        reservations.releaseAll(order.getSalesOrderId(), order.getOrderNumber() + " closed: " + reason, actor);
+        order.setStatus(SalesOrder.CLOSED);
+        order.setClosedBy(actor);
+        order.setClosedAt(now());
+        order.setCloseReason(reason);
+        touch(order);
+        orders.saveAndFlush(order);
+        return response(order);
+    }
+
+    /** Makes a closed order confirmed again, so the rest of it can ship (ADR-067 decision 4). Reopening a confirmed one answers it. */
+    @Transactional
+    public SalesOrderResponse reopen(String salesOrderId, SalesOrderActionRequest request) {
+        SalesOrder order = lock(salesOrderId);
+        access.requireProjectWriteAccess(order.getProjectId());
+        if (SalesOrder.CONFIRMED.equals(order.getStatus())) {
+            return response(order);
+        }
+        if (!SalesOrder.CLOSED.equals(order.getStatus())) {
+            throw new BusinessException(ErrorCode.CONFLICT, order.getOrderNumber() + " is " + order.getStatus()
+                + "; only a closed order reopens.");
+        }
+        requireVersion(order, request == null ? null : request.expectedVersion());
+        order.setStatus(SalesOrder.CONFIRMED);
+        order.setClosedBy(null);
+        order.setClosedAt(null);
+        order.setCloseReason(null);
         touch(order);
         orders.saveAndFlush(order);
         return response(order);
@@ -296,7 +358,8 @@ public class SalesOrderService {
 
     private SalesOrderResponse response(SalesOrder order) {
         List<SalesOrderLine> current = lines.findAllBySalesOrderIdOrderByLineNo(order.getSalesOrderId());
-        return response(order, current, shipped.byOrderLine(List.of(order.getSalesOrderId())), madeFor(order.getProjectId(), current));
+        return response(order, current, shipped.byOrderLine(List.of(order.getSalesOrderId())), madeFor(order.getProjectId(), current),
+            reservations.holding(List.of(order.getSalesOrderId())));
     }
 
     /** The work orders made for these lines, by line id (ADR-055 decision 4). */
@@ -312,11 +375,20 @@ public class SalesOrderService {
     }
 
     private static SalesOrderResponse response(SalesOrder order, List<SalesOrderLine> lines, Map<String, BigDecimal> sent,
-                                               Map<String, List<SalesOrderWorkOrder>> made) {
+                                               Map<String, List<SalesOrderWorkOrder>> made,
+                                               Map<String, List<SalesOrderReservation>> held) {
         List<SalesOrderLineResponse> shown = lines.stream()
-            .map(line -> new SalesOrderLineResponse(line.getLineId(), line.getLineNo(), line.getItemId(), line.getItemCode(),
-                line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice(), value(line), line.getNote(),
-                sent.getOrDefault(line.getLineId(), BigDecimal.ZERO.setScale(SCALE)), made.getOrDefault(line.getLineId(), List.of())))
+            .map(line -> {
+                List<SalesOrderReservationView> holding = held.getOrDefault(line.getLineId(), List.of()).stream()
+                    .map(one -> new SalesOrderReservationView(one.getReservationId(), one.getInventoryId(), one.getLotId(),
+                        one.getLotNo(), one.getLocation(), one.held().setScale(SCALE, RoundingMode.HALF_UP)))
+                    .toList();
+                return new SalesOrderLineResponse(line.getLineId(), line.getLineNo(), line.getItemId(), line.getItemCode(),
+                    line.getItemName(), line.getUnitCode(), line.getQuantity(), line.getUnitPrice(), value(line), line.getNote(),
+                    sent.getOrDefault(line.getLineId(), BigDecimal.ZERO.setScale(SCALE)), made.getOrDefault(line.getLineId(), List.of()),
+                    holding.stream().map(SalesOrderReservationView::heldQuantity).reduce(BigDecimal.ZERO.setScale(SCALE), BigDecimal::add),
+                    holding);
+            })
             .toList();
         boolean any = shown.stream().anyMatch(line -> line.shippedQuantity().signum() > 0);
         boolean all = !shown.isEmpty() && shown.stream().allMatch(line -> line.shippedQuantity().compareTo(line.quantity()) >= 0);
@@ -326,7 +398,7 @@ public class SalesOrderService {
             order.getPartnerId(), order.getPartnerName(), order.getCustomerReference(), order.getOrderDate(), order.getDueDate(),
             order.getNote(), total, shown, order.getVersion(), order.getCreatedBy(), order.getCreatedAt(), order.getUpdatedBy(),
             order.getUpdatedAt(), order.getConfirmedBy(), order.getConfirmedAt(), order.getCancelledBy(), order.getCancelledAt(),
-            order.getCancelReason(), shipping);
+            order.getCancelReason(), shipping, order.getClosedBy(), order.getClosedAt(), order.getCloseReason());
     }
 
     /** The quantity times the unit price, to four decimals, as order values are kept (ADR-053 decision 3). */
@@ -336,8 +408,8 @@ public class SalesOrderService {
 
     private static String status(String typed) {
         String status = typed.trim().toLowerCase(Locale.ROOT);
-        if (!List.of(SalesOrder.QUOTE, SalesOrder.CONFIRMED, SalesOrder.CANCELLED).contains(status)) {
-            throw bad("status is quote, confirmed or cancelled.");
+        if (!List.of(SalesOrder.QUOTE, SalesOrder.CONFIRMED, SalesOrder.CLOSED, SalesOrder.CANCELLED).contains(status)) {
+            throw bad("status is quote, confirmed, closed or cancelled.");
         }
         return status;
     }

@@ -540,6 +540,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseCreditNoteResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/CreditNoteResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseCrmActivityResponse" : {
         "properties" : {
           "data" : {
@@ -1277,6 +1291,57 @@
           "data" : {
             "items" : {
               "$ref" : "#/components/schemas/ConnectorProfileVersionResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListCreditCandidateResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CreditCandidateResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListCreditNoteResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CreditNoteResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListCreditOptionResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CreditOptionResponse"
             },
             "type" : "array"
           },
@@ -2105,6 +2170,23 @@
         },
         "type" : "object"
       },
+      "ApiResponseListPlanSuggestionResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PlanSuggestionResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseListPlanTargetResponse" : {
         "properties" : {
           "data" : {
@@ -2518,6 +2600,23 @@
           "data" : {
             "items" : {
               "$ref" : "#/components/schemas/SalesOrderResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListSalesReturnResponse" : {
+        "properties" : {
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SalesReturnResponse"
             },
             "type" : "array"
           },
@@ -3070,6 +3169,20 @@
         },
         "type" : "object"
       },
+      "ApiResponsePartnerImportResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/PartnerImportResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponsePartnerResponse" : {
         "properties" : {
           "data" : {
@@ -3476,6 +3589,20 @@
         },
         "type" : "object"
       },
+      "ApiResponseReservationOptionsResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/ReservationOptionsResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseRunByProductValueResponse" : {
         "properties" : {
           "data" : {
@@ -3662,6 +3789,20 @@
         "properties" : {
           "data" : {
             "$ref" : "#/components/schemas/SalesOrderResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseSalesReturnResponse" : {
+        "properties" : {
+          "data" : {
+            "$ref" : "#/components/schemas/SalesReturnResponse"
           },
           "message" : {
             "type" : "string"
@@ -5680,6 +5821,45 @@
         },
         "type" : "object"
       },
+      "CreditCandidateResponse" : {
+        "properties" : {
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "returnId" : {
+            "type" : "string"
+          },
+          "returnNumber" : {
+            "type" : "string"
+          },
+          "returnedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "shipmentNumber" : {
+            "type" : "string"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          },
+          "unitCode" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
       "CreditChange" : {
         "properties" : {
           "amount" : {
@@ -5699,6 +5879,171 @@
             "type" : "string"
           },
           "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CreditNoteRequest" : {
+        "properties" : {
+          "invoiceId" : {
+            "type" : "string"
+          },
+          "issueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "returnIds" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "CreditNoteResponse" : {
+        "properties" : {
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cancelledBy" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "creditNoteId" : {
+            "type" : "string"
+          },
+          "creditNumber" : {
+            "type" : "string"
+          },
+          "invoiceId" : {
+            "type" : "string"
+          },
+          "invoiceNumber" : {
+            "type" : "string"
+          },
+          "issueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Line"
+            },
+            "type" : "array"
+          },
+          "partnerId" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "supplyAmount" : {
+            "type" : "number"
+          },
+          "taxAmount" : {
+            "type" : "number"
+          },
+          "taxType" : {
+            "type" : "string"
+          },
+          "totalAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "CreditOptionResponse" : {
+        "properties" : {
+          "creditAmount" : {
+            "type" : "number"
+          },
+          "creditNote" : {
+            "type" : "string"
+          },
+          "creditedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "leftAmount" : {
+            "type" : "number"
+          },
+          "lotNo" : {
+            "type" : "string"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "purchaseOrderId" : {
+            "type" : "string"
+          },
+          "returnId" : {
+            "type" : "string"
+          },
+          "returnedQuantity" : {
+            "type" : "number"
+          },
+          "usedAmount" : {
+            "type" : "number"
+          }
+        },
+        "type" : "object"
+      },
+      "CreditUse" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "creditNote" : {
+            "type" : "string"
+          },
+          "live" : {
+            "type" : "boolean"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "returnId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CreditUseRequest" : {
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "returnId" : {
             "type" : "string"
           }
         },
@@ -10534,6 +10879,67 @@
         },
         "type" : "object"
       },
+      "PartnerImportRequest" : {
+        "properties" : {
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PartnerRow"
+            },
+            "type" : "array"
+          },
+          "skipRows" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "PartnerImportResponse" : {
+        "properties" : {
+          "applied" : {
+            "type" : "boolean"
+          },
+          "created" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "dryRun" : {
+            "type" : "boolean"
+          },
+          "errors" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "rows" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PartnerRowResult"
+            },
+            "type" : "array"
+          },
+          "skipped" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unchanged" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "updated" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PartnerRequest" : {
         "properties" : {
           "active" : {
@@ -10649,6 +11055,68 @@
           },
           "version" : {
             "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PartnerRow" : {
+        "properties" : {
+          "active" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "businessNumber" : {
+            "type" : "string"
+          },
+          "contactName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "partnerCode" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "paymentTermsDays" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "representative" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PartnerRowResult" : {
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "partnerCode" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "row" : {
+            "format" : "int32",
             "type" : "integer"
           }
         },
@@ -11286,6 +11754,64 @@
             "type" : "string"
           },
           "planStatus" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanSuggestionResponse" : {
+        "properties" : {
+          "dueDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "fromStock" : {
+            "type" : "number"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "leftToShip" : {
+            "type" : "number"
+          },
+          "lineId" : {
+            "type" : "string"
+          },
+          "lineNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "openWorkOrderQuantity" : {
+            "type" : "number"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "reservedQuantity" : {
+            "type" : "number"
+          },
+          "salesOrderId" : {
+            "type" : "string"
+          },
+          "shippedQuantity" : {
+            "type" : "number"
+          },
+          "toPlan" : {
+            "type" : "number"
+          },
+          "unitCode" : {
             "type" : "string"
           }
         },
@@ -13642,6 +14168,23 @@
         "required" : [ "amount", "kind" ],
         "type" : "object"
       },
+      "ReservationOptionsResponse" : {
+        "properties" : {
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OrderLine"
+            },
+            "type" : "array"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "salesOrderId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Resource" : {
         "properties" : {
           "cost" : {
@@ -14635,6 +15178,9 @@
           "createdBy" : {
             "type" : "string"
           },
+          "creditedAmount" : {
+            "type" : "number"
+          },
           "dueDate" : {
             "format" : "date",
             "type" : "string"
@@ -14753,6 +15299,15 @@
           "quantity" : {
             "type" : "number"
           },
+          "reservations" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SalesOrderReservationView"
+            },
+            "type" : "array"
+          },
+          "reservedQuantity" : {
+            "type" : "number"
+          },
           "shippedQuantity" : {
             "type" : "number"
           },
@@ -14806,6 +15361,29 @@
         },
         "type" : "object"
       },
+      "SalesOrderReservationView" : {
+        "properties" : {
+          "heldQuantity" : {
+            "type" : "number"
+          },
+          "inventoryId" : {
+            "type" : "string"
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "lotId" : {
+            "type" : "string"
+          },
+          "lotNo" : {
+            "type" : "string"
+          },
+          "reservationId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "SalesOrderResponse" : {
         "properties" : {
           "cancelReason" : {
@@ -14816,6 +15394,16 @@
             "type" : "string"
           },
           "cancelledBy" : {
+            "type" : "string"
+          },
+          "closeReason" : {
+            "type" : "string"
+          },
+          "closedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "closedBy" : {
             "type" : "string"
           },
           "confirmedAt" : {
@@ -14902,6 +15490,144 @@
             "type" : "string"
           },
           "workOrderNumber" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesReservationReleaseRequest" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesReservationRequest" : {
+        "properties" : {
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SalesShipmentLineRequest"
+            },
+            "type" : "array"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "salesOrderId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesReturnRequest" : {
+        "properties" : {
+          "location" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "replace" : {
+            "type" : "boolean"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "returnedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "shipmentLineId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SalesReturnResponse" : {
+        "properties" : {
+          "cancelReason" : {
+            "type" : "string"
+          },
+          "cancelledAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cancelledBy" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string"
+          },
+          "inventoryId" : {
+            "type" : "string"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "lotNo" : {
+            "type" : "string"
+          },
+          "orderLineId" : {
+            "type" : "string"
+          },
+          "orderNumber" : {
+            "type" : "string"
+          },
+          "projectId" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "replace" : {
+            "type" : "boolean"
+          },
+          "returnId" : {
+            "type" : "string"
+          },
+          "returnNumber" : {
+            "type" : "string"
+          },
+          "returnedOn" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "salesOrderId" : {
+            "type" : "string"
+          },
+          "shipmentId" : {
+            "type" : "string"
+          },
+          "shipmentLineId" : {
+            "type" : "string"
+          },
+          "shipmentNumber" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "unitCode" : {
             "type" : "string"
           }
         },
@@ -15257,6 +15983,9 @@
           "expiryDate" : {
             "format" : "date",
             "type" : "string"
+          },
+          "heldForLine" : {
+            "type" : "number"
           },
           "inventoryId" : {
             "type" : "string"
@@ -15800,6 +16529,12 @@
           "amount" : {
             "type" : "number"
           },
+          "credits" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CreditUseRequest"
+            },
+            "type" : "array"
+          },
           "method" : {
             "type" : "string"
           },
@@ -15855,6 +16590,12 @@
           },
           "createdBy" : {
             "type" : "string"
+          },
+          "credits" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CreditUse"
+            },
+            "type" : "array"
           },
           "method" : {
             "type" : "string"
@@ -25174,6 +25915,32 @@
         "tags" : [ "partner-controller" ]
       }
     },
+    "/partners/import" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PartnerImportRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePartnerImportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "partner-import-controller" ]
+      }
+    },
     "/partners/{partnerId}" : {
       "get" : {
         "parameters" : [ {
@@ -30527,6 +31294,96 @@
         "tags" : [ "run-state-snapshot-controller" ]
       }
     },
+    "/sales-credit-notes" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "invoiceId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListCreditNoteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreditNoteRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCreditNoteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
+      }
+    },
+    "/sales-credit-notes/{creditNoteId}/cancel" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "creditNoteId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InvoiceCancelRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCreditNoteResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
+      }
+    },
     "/sales-invoices" : {
       "get" : {
         "parameters" : [ {
@@ -30722,6 +31579,123 @@
         "tags" : [ "billing-controller" ]
       }
     },
+    "/sales-invoices/{invoiceId}/credit-candidates" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "invoiceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListCreditCandidateResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "credit-note-controller" ]
+      }
+    },
+    "/sales-order-plan-suggestions" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "salesOrderId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListPlanSuggestionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "plan-suggestion-controller" ]
+      }
+    },
+    "/sales-order-reservations" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalesReservationRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSalesOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-reservation-controller" ]
+      }
+    },
+    "/sales-order-reservations/{reservationId}/release" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "reservationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalesReservationReleaseRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSalesOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-reservation-controller" ]
+      }
+    },
     "/sales-orders" : {
       "get" : {
         "parameters" : [ {
@@ -30869,6 +31843,40 @@
         "tags" : [ "sales-order-controller" ]
       }
     },
+    "/sales-orders/{salesOrderId}/close" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "salesOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalesOrderActionRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSalesOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-order-controller" ]
+      }
+    },
     "/sales-orders/{salesOrderId}/confirm" : {
       "post" : {
         "parameters" : [ {
@@ -30903,6 +31911,65 @@
         "tags" : [ "sales-order-controller" ]
       }
     },
+    "/sales-orders/{salesOrderId}/reopen" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "salesOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalesOrderActionRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSalesOrderResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-order-controller" ]
+      }
+    },
+    "/sales-orders/{salesOrderId}/reservation-options" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "salesOrderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseReservationOptionsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-reservation-controller" ]
+      }
+    },
     "/sales-orders/{salesOrderId}/shipping-options" : {
       "get" : {
         "parameters" : [ {
@@ -30926,6 +31993,96 @@
           }
         },
         "tags" : [ "sales-shipment-controller" ]
+      }
+    },
+    "/sales-returns" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "salesOrderId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListSalesReturnResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-return-controller" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalesReturnRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSalesReturnResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-return-controller" ]
+      }
+    },
+    "/sales-returns/{returnId}/cancel" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "returnId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalesShipmentCancelRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseSalesReturnResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "sales-return-controller" ]
       }
     },
     "/sales-shipments" : {
@@ -31436,6 +32593,38 @@
           }
         },
         "tags" : [ "storage-location-controller" ]
+      }
+    },
+    "/supplier-credits" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "partnerId",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListCreditOptionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "purchase-invoice-controller" ]
       }
     },
     "/supplier-items" : {
