@@ -46,6 +46,23 @@ export function createDefaultPortFormState(direction: PortFormState['direction']
   }
 }
 
+/**
+ * Whether the port needs the form's less common fields shown: it has no item (data, files and APIs are described by
+ * resource type and schema), or one of those fields already differs from what a new port starts with. A material port
+ * with an item needs only direction, item, name, quantity, unit and whether it must be connected.
+ */
+export function needsMorePortFields(state: PortFormState): boolean {
+  if (!state.itemId) return true
+  return state.ioType !== DEFAULT_IO_TYPE
+    || state.resourceType !== state.ioType
+    || state.role.trim() !== ''
+    || state.formula.trim() !== ''
+    || state.schemaJson.trim() !== ''
+    || state.validationRule.trim() !== ''
+    || state.allowShortageYn === 'Y'
+    || state.colorScheme !== DEFAULT_COLOR_BY_DIRECTION[state.direction]
+}
+
 export function toPortFormState(port: CanvasPortViewModel): PortFormState {
   const ioType = port.ioType ?? DEFAULT_IO_TYPE
   return {
@@ -73,13 +90,17 @@ export function portNeedsMeasure(state: Pick<PortFormState, 'resourceType' | 'io
   return type === 'material' || type === 'product' || Boolean(state.itemId.trim())
 }
 
-export function applyItemDefaults(state: PortFormState, item: ItemDto | undefined): PortFormState {
+/**
+ * A port bound to an item takes the item's name and unit where they are still empty. The unit is the unit's code
+ * (`kg`), which ports and plans use, not the item's unit id (`unit_kg`); left empty while the code is not known.
+ */
+export function applyItemDefaults(state: PortFormState, item: ItemDto | undefined, unitCode?: string | null): PortFormState {
   if (!item) return state
   return {
     ...state,
     itemId: item.itemId,
     ioName: state.ioName || item.itemName,
-    unit: state.unit || item.unitId || '',
+    unit: state.unit || unitCode || '',
   }
 }
 
