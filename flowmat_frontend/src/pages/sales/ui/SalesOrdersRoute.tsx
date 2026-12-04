@@ -9,6 +9,9 @@ import { useSalesOrderMutations, useSalesOrdersQuery, type SalesOrderDto } from 
 import { t } from '../../../shared/i18n/t'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { OrderPlanPanel } from './OrderPlanPanel'
+import { PlanSuggestionsPanel } from './PlanSuggestionsPanel'
+import { ReservePanel } from './ReservePanel'
+import { ReturnPanel } from './ReturnPanel'
 import { ShipPanel } from './ShipPanel'
 import { formatQty } from '../../../shared/lib/formatQty'
 import {
@@ -35,7 +38,7 @@ export function SalesOrdersRoute() {
   const query = useSalesOrdersQuery(projectId)
   const customers = (usePartnersQuery(projectId).data ?? []).filter((one) => one.customer && one.active)
   const items = (useItemsQuery(projectId).data ?? []).filter((item) => !item.itemStatus || item.itemStatus === 'active')
-  const { create, update, confirm, cancel } = useSalesOrderMutations(projectId)
+  const { create, update, confirm, cancel, close, reopen } = useSalesOrderMutations(projectId)
   const [open, setOpen] = useState<SalesOrderDto | null>(null)
   // Opened from a deal (ADR-060 decision 5): its customer is chosen, and the quote saved is linked back to it once.
   const [search, setSearch] = useSearchParams()
@@ -47,9 +50,10 @@ export function SalesOrdersRoute() {
   const [dirty, setDirty] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [reason, setReason] = useState('')
+  const [closeReason, setCloseReason] = useState('')
   const orders = query.data ?? []
   const editable = !open || open.status === 'quote'
-  const mutations = [create, update, confirm, cancel]
+  const mutations = [create, update, confirm, cancel, close, reopen]
   const busy = mutations.some((one) => one.isPending)
   const failed = mutations.find((one) => one.isError)
   const shownError = formError ?? (failed ? errorMessage(failed.error) : null)
@@ -60,6 +64,7 @@ export function SalesOrdersRoute() {
     setDirty(false)
     setFormError(null)
     setReason('')
+    setCloseReason('')
     mutations.forEach((one) => one.reset())
   }
 
@@ -99,6 +104,10 @@ export function SalesOrdersRoute() {
       <Link to={`/projects/${encodeURIComponent(projectId)}/partners`}>{t('Customers are kept under Partners.')}</Link></p>
     <div className="sales-layout">
       <section aria-label={t('Sales order list')} style={{ minWidth: 0, overflowX: 'auto' }}>
+        {editionAllows(edition.data, 'mes') && <PlanSuggestionsPanel projectId={projectId} onOpen={(salesOrderId) => {
+          const found = orders.find((one) => one.salesOrderId === salesOrderId)
+          if (found) start(found)
+        }} />}
         {query.isPending && <p>{t('Loading sales orders...')}</p>}
         {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the sales orders.'))}</p>}
         {query.isSuccess && orders.length === 0 && <p className="inspector-hint">{t('No quotes yet. Write the first one on the right.')}</p>}
@@ -110,7 +119,7 @@ export function SalesOrdersRoute() {
           <tbody>{orders.map((order) => <tr key={order.salesOrderId} style={{ color: order.status === 'cancelled' ? '#6b7280' : undefined }}>
             <td>{order.orderNumber}</td>
             <td>{order.partnerName}</td>
-            <td>{statusText(order.status)}{order.status === 'confirmed' && order.shipping !== 'none'
+            <td>{statusText(order.status)}{(order.status === 'confirmed' || order.status === 'closed') && order.shipping !== 'none'
               ? ` · ${order.shipping === 'full' ? t('shipped') : t('partly shipped')}` : ''}</td>
             <td>{order.orderDate}</td>
             <td>{order.dueDate ?? '—'}</td>
@@ -124,6 +133,10 @@ export function SalesOrdersRoute() {
       <form onSubmit={submit} aria-label={open ? open.orderNumber : t('New quote')} style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
         <h2 style={{ margin: 0 }}>{open ? `${open.orderNumber} · ${statusText(open.status)}` : t('New quote')}</h2>
         {open?.status === 'cancelled' && <p className="inspector-hint">{t('Cancelled: {reason}', { reason: open.cancelReason ?? '' })}</p>}
+        {open?.status === 'closed' && <p className="inspector-hint">{t('Closed: {reason}', { reason: open.closeReason ?? '' })}</p>}
+        {open && open.status !== 'cancelled' && <Link to={`/projects/${encodeURIComponent(projectId)}/sales/orders/${encodeURIComponent(open.salesOrderId)}/quote`}
+          title={dirty ? t('The print shows the quote as last saved.') : undefined}>
+          {open.status === 'quote' ? t('Print quote') : t('Print order confirmation')}</Link>}
         <fieldset disabled={!editable || busy} style={{ display: 'grid', gap: 10, border: 0, padding: 0, margin: 0 }}>
           <label>{t('Customer')}<select value={form.partnerId} onChange={(event) => change({ ...form, partnerId: event.target.value })}>
             <option value="">{t('Choose a customer')}</option>
@@ -166,6 +179,17 @@ export function SalesOrdersRoute() {
           title={dirty ? t('Save the quote before confirming it.') : undefined}
           onClick={() => confirm.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version }, { onSuccess: start })}>
           {t('Confirm order')}</button>}
+        {open?.status === 'confirmed' && <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
+          <label style={{ flex: 1 }}>{t('Reason to close')}<input value={closeReason} maxLength={500}
+            onChange={(event) => setCloseReason(event.target.value)} /></label>
+          <button type="button" disabled={busy || !closeReason.trim()}
+            title={t('Gives up what is left to ship; the order can be reopened.')}
+            onClick={() => close.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version, reason: closeReason.trim() },
+              { onSuccess: start })}>{t('Close order')}</button>
+        </div>}
+        {open?.status === 'closed' && <button type="button" disabled={busy}
+          onClick={() => reopen.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version }, { onSuccess: start })}>
+          {t('Reopen order')}</button>}
         {open && open.status !== 'cancelled' && <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
           <label style={{ flex: 1 }}>{t('Reason to cancel')}<input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} /></label>
           <button type="button" disabled={busy || !reason.trim()}
@@ -175,7 +199,11 @@ export function SalesOrdersRoute() {
         {open && <button type="button" onClick={() => start(null)}>{t('New quote')}</button>}
       </form>
       {open?.status === 'confirmed' && editionAllows(edition.data, 'mes') && <OrderPlanPanel projectId={projectId} order={orders.find((one) => one.salesOrderId === open.salesOrderId) ?? open} />}
+      {open?.status === 'confirmed' && <ReservePanel key={`hold-${open.salesOrderId}`} projectId={projectId}
+        order={orders.find((one) => one.salesOrderId === open.salesOrderId) ?? open} />}
       {open?.status === 'confirmed' && <ShipPanel key={open.salesOrderId} projectId={projectId} order={open} />}
+      {(open?.status === 'confirmed' || open?.status === 'closed') && <ReturnPanel key={`return-${open.salesOrderId}`}
+        projectId={projectId} order={open} />}
       </div>
     </div>
   </div>

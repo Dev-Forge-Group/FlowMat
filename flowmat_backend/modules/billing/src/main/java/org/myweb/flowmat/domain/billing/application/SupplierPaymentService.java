@@ -35,6 +35,10 @@ import org.myweb.flowmat.global.id.IdGenerator;
 import org.myweb.flowmat.global.util.StorableText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.myweb.flowmat.domain.billing.repository.SupplierPaymentCreditRepository;
+import org.myweb.flowmat.domain.purchasing.application.publicapi.CreditView;
+import org.myweb.flowmat.domain.purchasing.application.publicapi.PurchaseCreditQuery;
+import org.myweb.flowmat.domain.billing.domain.entity.SupplierPaymentCredit;
 
 /**
  * Money paid to suppliers, or settled without money, and put on their purchase invoices
@@ -53,9 +57,12 @@ public class SupplierPaymentService {
 
     private final SupplierPaymentRepository payments;
     private final SupplierPaymentAllocationRepository allocations;
+    private final ReturnCredits returnCredits;
+    private final SupplierPaymentCreditRepository creditUses;
     private final PurchaseInvoiceRepository invoices;
     private final SalesInvoiceRepository locks;
     private final PartnerQuery partners;
+    private final PurchaseCreditQuery creditQuery;
     private final ProjectAccess access;
     private final IdGenerator ids;
 
@@ -125,6 +132,8 @@ public class SupplierPaymentService {
         payment.setCreatedBy(access.requireCurrentUserId());
         payment.setCreatedAt(now());
         payments.saveAndFlush(payment);
+        // An offset names the return credits it settles with (ADR-068 decision 2).
+        returnCredits.use(payment, request.credits());
         allocate(payment, request.allocations(), requestId, amount);
         return responses(List.of(payment)).get(0);
     }
@@ -166,6 +175,7 @@ public class SupplierPaymentService {
         List<SupplierPaymentAllocation> live = allocations.findAllByPaymentIdIn(List.of(paymentId)).stream().filter(SupplierPaymentAllocation::live).toList();
         live.forEach(one -> one.setReleasedAt(at));
         allocations.saveAllAndFlush(live);
+        returnCredits.release(paymentId, at);
         payment.setStatus(SupplierPayment.CANCELLED);
         payment.setCancelledBy(access.requireCurrentUserId());
         payment.setCancelledAt(at);
@@ -260,6 +270,13 @@ public class SupplierPaymentService {
             .collect(Collectors.toSet());
         Map<String, String> numbers = invoices.findAllById(invoiceIds).stream()
             .collect(Collectors.toMap(PurchaseInvoice::getInvoiceId, PurchaseInvoice::getInvoiceNumber));
+        Map<String, List<SupplierPaymentCredit>> creditsOf = creditUses
+            .findAllByPaymentIdIn(found.stream().map(SupplierPayment::getPaymentId).toList()).stream()
+            .collect(Collectors.groupingBy(SupplierPaymentCredit::getPaymentId));
+        Map<String, CreditView> creditViews = creditsOf.isEmpty() ? Map.of()
+            : creditQuery.find(found.get(0).getProjectId(), creditsOf.values().stream().flatMap(List::stream)
+                .map(SupplierPaymentCredit::getReturnId).distinct().toList()).stream()
+                .collect(Collectors.toMap(CreditView::returnId, Function.identity()));
         return found.stream().map(one -> {
             List<SupplierPaymentAllocation> rows = allocationsOf.getOrDefault(one.getPaymentId(), List.of()).stream()
                 .sorted(Comparator.comparing(SupplierPaymentAllocation::getCreatedAt)
@@ -271,7 +288,12 @@ public class SupplierPaymentService {
                 recorded ? one.getAmount().subtract(allocated) : BigDecimal.ZERO, one.getMethod(), one.getReference(), one.getNote(),
                 rows.stream().map(row -> new SupplierPaymentResponse.Allocation(row.getAllocationId(), row.getInvoiceId(),
                     numbers.get(row.getInvoiceId()), row.getAmount(), row.live(), row.getCreatedAt())).toList(),
-                one.getCreatedBy(), one.getCreatedAt(), one.getCancelledBy(), one.getCancelledAt(), one.getCancelReason());
+                one.getCreatedBy(), one.getCreatedAt(), one.getCancelledBy(), one.getCancelledAt(), one.getCancelReason(),
+                creditsOf.getOrDefault(one.getPaymentId(), List.of()).stream().map(use -> {
+                    var view = creditViews.get(use.getReturnId());
+                    return new SupplierPaymentResponse.CreditUse(use.getReturnId(), view == null ? null : view.orderNumber(),
+                        view == null ? null : view.creditNote(), use.getAmount(), use.live());
+                }).toList());
         }).toList();
     }
 
