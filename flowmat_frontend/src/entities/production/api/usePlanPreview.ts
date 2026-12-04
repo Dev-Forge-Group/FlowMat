@@ -1,7 +1,8 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { httpClient } from '../../../shared/api/httpClient'
 import { unwrapApiResponse } from '../../../shared/api/unwrapApiResponse'
 import type { ApiEnvelope } from '../../../shared/types/api'
+import { planConfirmationsKey } from './usePlanActuals'
 
 /** A plan for a target, read only (docs/architecture/adr/ADR-043-plan-backwards-from-a-target.md decisions 5-7). */
 export interface PlanTraceStep {
@@ -23,6 +24,25 @@ export interface PlanRequirement {
   shortage: number | null
   unit: string | null
   trace: PlanTraceStep[]
+  /** The start port's resource type; energy and water are not stocked, so they have no available or shortage (ADR-046). */
+  resourceType?: string
+  unitCost?: number | null
+  cost?: number | null
+}
+
+/** Energy or water rows added up by kind and unit (ADR-046 decision 4). */
+export interface PlanResource {
+  resourceType: string
+  unit: string | null
+  needed: number
+  cost: number
+}
+
+/** The known cost of a kind's rows; unknown rows have no unit cost. */
+export interface PlanCost {
+  resourceType: string
+  cost: number
+  unknown: number
 }
 
 export interface PlanNode {
@@ -56,6 +76,10 @@ export interface PlanPreview {
   basis: { revisionId: string; available: Record<string, number> }
   /** When the last step ends; null when some equipment has too little working time in a year. */
   finishAt?: string | null
+  resources?: PlanResource[]
+  costs?: PlanCost[]
+  /** The plan's resource cost: materials, energy and water whose unit cost is known; not equipment or labor. */
+  totalCost?: number
 }
 
 export interface PlanTarget {
@@ -73,10 +97,12 @@ export interface PlanConfirmation {
 
 /** Confirms a plan seen before into a draft work order and a draft purchase order for its shortages; safe to send again. */
 export function usePlanConfirmMutation(workflowId: string) {
+  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (input: { target: PlanTarget; basis: PlanPreview['basis']; requestId: string; supplierName?: string | null }) =>
       unwrapApiResponse(await httpClient.post<ApiEnvelope<PlanConfirmation>>(
         `/workflows/${encodeURIComponent(workflowId)}/plan-confirmations`, input)),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: planConfirmationsKey(workflowId) }),
   })
 }
 

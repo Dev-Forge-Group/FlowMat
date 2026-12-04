@@ -16,6 +16,8 @@ import {
 import { useWorkspaceStore } from '../model/workspaceStore'
 import { useCanvasInteractionStore } from '../model/canvasInteractionStore'
 import { issueMarkLabel, useIssueMarksStore } from '../model/issueMarks'
+import { portStackHeight } from '../model/nodeHeight'
+import { t } from '../../../shared/i18n/t'
 
 const COLOR_MAP: Record<string, string> = {
   sky: '#0ea5e9',
@@ -281,7 +283,7 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
       <NodeResizer
         isVisible={selected}
         minWidth={120}
-        minHeight={60}
+        minHeight={Math.max(60, portStackHeight(node.inputs.length, node.outputs.length))}
         lineStyle={{ borderColor: 'var(--accent)', borderWidth: 1 }}
         handleStyle={{
           width: 8,
@@ -315,7 +317,7 @@ export function CanvasNode({ data: node, selected }: CanvasNodeComponentProps) {
         ) : (
           <span className="canvas-node__name">{node.name}</span>
         )}
-        <span className="canvas-node__type">{nodeDefinition.label}</span>
+        <span className="canvas-node__type">{t(nodeDefinition.label)}</span>
         {node.editingByUserId && (
           <span className="canvas-node__editing-badge" title={`${node.editingByUserId} is editing`}>
             Edit
