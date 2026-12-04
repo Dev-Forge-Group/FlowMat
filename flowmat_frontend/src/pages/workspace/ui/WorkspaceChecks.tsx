@@ -7,6 +7,7 @@ import {
   type WorkflowValidationIssue,
 } from '../../../entities/workflow/api/useWorkflowValidationQuery'
 import { useLiveValidation } from '../../../entities/workflow/api/useLiveValidation'
+import { useUpdateProcessIoMutation } from '../../../entities/workflow/api/useUpdateProcessIoMutation'
 import { issueMarks, NO_MARKS, useIssueMarksStore } from '../model/issueMarks'
 import { layoutWarnings, type LayoutSnapshot, type LayoutWarning } from '../model/layoutChecks'
 import { validationSelection } from '../model/validationPanelModel'
@@ -17,6 +18,8 @@ import { LiveValidation, LiveValidationButton } from './LiveValidation'
 import { PlanPanel } from './PlanPanel'
 import { TryFlowPanel } from './TryFlowPanel'
 import { ValidationIssueList } from './ValidationIssueList'
+import { t } from '../../../shared/i18n/t'
+import { issuePlace } from '../model/koreanPlaces'
 
 interface Props {
   canvas: WorkflowCanvasViewModel
@@ -42,6 +45,9 @@ export function WorkspaceChecks({ canvas, editable, measureLayout, nameOf, revea
   const [liveOpen, setLiveOpen] = useState(false)
   const [tryOpen, setTryOpen] = useState(false)
   const [planOpen, setPlanOpen] = useState(false)
+  // A required input with nothing connected, marked as taken from stock; the canvas change then re-runs both checks.
+  const updatePort = useUpdateProcessIoMutation(workflowId)
+  const takeFromStock = editable ? (ioId: string) => updatePort.mutate({ processIoId: ioId, requiredYn: 'N' }) : undefined
 
   // A change to the graph makes the server's last answer stale.
   const queryClient = useQueryClient()
@@ -64,6 +70,8 @@ export function WorkspaceChecks({ canvas, editable, measureLayout, nameOf, revea
     }
   }, [selectEdge, selectNode])
 
+  const placeOf = useCallback((issue: WorkflowValidationIssue) => issuePlace(issue, canvas, nameOf), [canvas, nameOf])
+
   const check = () => {
     const layout = measureLayout()
     setLayoutFound(layout ? layoutWarnings(layout) : null)
@@ -73,21 +81,23 @@ export function WorkspaceChecks({ canvas, editable, measureLayout, nameOf, revea
 
   return (
     <>
-      <section aria-label="Workflow validation" style={{ margin: '12px 16px 0' }}>
-        <button type="button" onClick={check}>Check workflow</button>
+      <section aria-label={t('Workflow validation')} className="workspace-checks" style={{ margin: '12px 16px 0' }}>
+        <button type="button" onClick={check}>{t('Check workflow')}</button>
         <EditorPublish workflowId={workflowId} projectId={canvas.workflow.projectId} editable={editable} onRefused={check} />
         <LiveValidationButton report={liveValidation} open={liveOpen} onToggle={() => setLiveOpen((open) => !open)} />
-        <button type="button" aria-expanded={tryOpen} onClick={() => setTryOpen((open) => !open)}>Try it</button>
-        <button type="button" aria-expanded={planOpen} onClick={() => setPlanOpen((open) => !open)}>Plan</button>
+        <button type="button" aria-expanded={tryOpen} onClick={() => setTryOpen((open) => !open)}>{t('Try it')}</button>
+        <button type="button" aria-expanded={planOpen} onClick={() => setPlanOpen((open) => !open)}>{t('Plan')}</button>
         {showValidation && (
           <div role="status" style={{ marginTop: 8 }}>
-            {validationQuery.isPending && <p>Checking workflow...</p>}
+            {validationQuery.isPending && <p>{t('Checking workflow...')}</p>}
             {validationQuery.isError && <p role="alert">{validationQuery.error.message}</p>}
+            {updatePort.isError && <p role="alert">{updatePort.error.message}</p>}
             {validationQuery.data && (
               <>
-                <p>{validationQuery.data.errors} errors, {validationQuery.data.warnings} warnings</p>
-                {validationQuery.data.issues.length === 0 && <p>No issues found.</p>}
-                <ValidationIssueList issues={validationQuery.data.issues} nameOf={nameOf} onSelect={selectIssue} />
+                <p>{t('{errors} errors, {warnings} warnings', { errors: validationQuery.data.errors, warnings: validationQuery.data.warnings })}</p>
+                {validationQuery.data.issues.length === 0 && <p>{t('No issues found.')}</p>}
+                <ValidationIssueList issues={validationQuery.data.issues} nameOf={nameOf} placeOf={placeOf} onSelect={selectIssue}
+                  onTakeFromStock={takeFromStock} />
               </>
             )}
             <LayoutWarningList warnings={layoutFound} nameOf={nameOf} onSelect={(warning) => {
@@ -103,7 +113,7 @@ export function WorkspaceChecks({ canvas, editable, measureLayout, nameOf, revea
         )}
       </section>
 
-      {liveOpen && <LiveValidation report={liveValidation} nameOf={nameOf} onSelect={selectIssue} />}
+      {liveOpen && <LiveValidation report={liveValidation} nameOf={nameOf} placeOf={placeOf} onSelect={selectIssue} onTakeFromStock={takeFromStock} />}
       {tryOpen && <TryFlowPanel canvas={canvas} nameOf={nameOf} onSelectProcess={selectNode} />}
       {planOpen && <PlanPanel canvas={canvas} nameOf={nameOf} />}
     </>

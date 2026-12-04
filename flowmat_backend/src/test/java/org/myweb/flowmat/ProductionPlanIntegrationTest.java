@@ -11,12 +11,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.myweb.flowmat.global.security.JwtProvider;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -252,6 +253,203 @@ class ProductionPlanIntegrationTest extends IntegrationTestSupport {
             .andExpect(jsonPath("$.data[?(@.supplierName == 'Mill " + tag + "')]").value(org.hamcrest.Matchers.hasSize(1)));
     }
 
+    /**
+     * Plan against actual (docs/domain/plan-vs-actual.md): 10 loaves need 20 kg of flour and 30 minutes of baking; a run makes
+     * 5 of them with 10.6 kg in 16 minutes, so the plan for 5 is 10 kg (+6.0%, outside 5%) and 15 minutes (+6.7%, inside 15%).
+     */
+    @Test
+    void aConfirmedPlanIsComparedWithItsFinishedRuns() throws Exception {
+        String tag = UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+        String project = id(call(post("/projects"), json(Map.of("projectName", "Plan actual " + tag, "ownerId", DEMO_OWNER))), "projectId");
+        String flour = item(project, "PA-FLOUR-" + tag, "unit_kg");
+        String bread = item(project, "PA-BREAD-" + tag, "unit_ea");
+        String flourStock = id(call(post("/inventories"), json(Map.of("projectId", project, "itemId", flour, "quantity", 30,
+            "location", "PA-" + tag))), "inventoryId");
+        Graph graph = new Graph(project, "Bread " + tag);
+        String bake = graph.node("Bake");
+        graph.port(bake, "input", flour, 2, "kg");
+        String loaves = graph.port(bake, "output", bread, 1, "ea");
+        requirements(bake, Map.of("kind", "time", "amount", 3, "unit", "min", "per", "output_unit"));
+        graph.publish();
+        Map<String, Object> target = Map.of("processIoId", loaves, "quantity", 10, "unit", "ea");
+        var plan = objectMapper.readTree(call(post("/workflows/" + graph.workflow + "/plan-previews"), json(Map.of("target", target)))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+        String workOrder = id(call(post("/workflows/" + graph.workflow + "/plan-confirmations"), json(Map.of("target", target,
+            "basis", objectMapper.convertValue(plan.path("basis"), Map.class), "requestId", "pa-" + tag))), "workOrderId");
+        String actuals = "/work-orders/" + workOrder + "/plan-actuals";
+        call(get(actuals)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.finishedRuns").value(0))
+            .andExpect(jsonPath("$.data.materials[0].plannedForTarget").value(20.0))
+            .andExpect(jsonPath("$.data.materials[0].planned").doesNotExist());
+
+        call(post("/work-orders/" + workOrder + "/approve")).andExpect(status().isOk());
+        String run = id(call(post("/production-runs/start"), json(Map.of("projectId", project, "workflowId", graph.workflow,
+            "plannedOutputQty", 5, "workOrderId", workOrder))), "productionRunId");
+        call(post("/production-runs/" + run + "/items"), json(Map.of("itemId", flour, "inventoryId", flourStock, "processId", bake,
+            "direction", "input", "unit", "kg", "plannedQty", 10, "actualQty", 10.6))).andExpect(status().isOk());
+        // The bake step took 16 minutes; set on the step itself, as the clock of a test cannot wait.
+        jdbc.update("update flow_run_step set status = 'completed', started_at = timestamptz '2030-01-07 09:00:00+00', "
+            + "ended_at = timestamptz '2030-01-07 09:16:00+00' where flow_run_id in "
+            + "(select flow_run_id from flow_run where production_run_id = ?)", run);
+        call(post("/production-runs/" + run + "/finish"), json(Map.of("actualOutputQty", 5))).andExpect(status().isOk());
+
+        String material = "$.data.materials[?(@.itemId == '" + flour + "')]";
+        String step = "$.data.steps[?(@.processId == '" + bake + "')]";
+        call(get(actuals)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.target").value(10.0))
+            .andExpect(jsonPath("$.data.output").value(5.0))
+            .andExpect(jsonPath("$.data.finishedRuns").value(1))
+            .andExpect(jsonPath("$.data.complete").value(true))
+            .andExpect(jsonPath(material + ".planned").value(hasItem(10.0)))
+            .andExpect(jsonPath(material + ".used").value(hasItem(10.6)))
+            .andExpect(jsonPath(material + ".variancePercent").value(hasItem(6.0)))
+            .andExpect(jsonPath(material + ".within").value(hasItem(false)))
+            .andExpect(jsonPath(step + ".plannedForTarget").value(hasItem(30.0)))
+            .andExpect(jsonPath(step + ".planned").value(hasItem(15.0)))
+            .andExpect(jsonPath(step + ".actual").value(hasItem(16.0)))
+            .andExpect(jsonPath(step + ".variancePercent").value(hasItem(6.7)))
+            .andExpect(jsonPath(step + ".within").value(hasItem(true)));
+        call(get("/workflows/" + graph.workflow + "/plan-confirmations")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data[0].workOrderId").value(workOrder))
+            .andExpect(jsonPath("$.data.length()").value(1));
+
+        // Someone outside the project sees neither; a work order made by hand has no plan to compare with.
+        mockMvc.perform(get(actuals).header("Authorization", "Bearer " + jwtProvider.generateAccessToken("plan-outsider")))
+            .andExpect(status().isForbidden());
+        String byHand = id(call(post("/work-orders"), json(Map.of("projectId", project, "workOrderTitle", "by hand " + tag))),
+            "workOrderId");
+        call(get("/work-orders/" + byHand + "/plan-actuals")).andExpect(status().isNotFound());
+    }
+
+    /**
+     * Resources first class (docs/architecture/adr/ADR-046-resources-first-class.md): 10 loaves need 10 kg of dough at 2.5,
+     * 30 kWh of electricity at 0.2 and 20 l of water without a price. Electricity and water are not stocked: no shortage, no
+     * stock limit, no draft purchase; the plan costs 25 + 6 = 31 with one row unknown. Against the factory's limits, the energy
+     * is above 10 kWh an hour and the water within 100 l a day.
+     */
+    @Test
+    void energyAndWaterAreDrawnNotStockedAndThePlanCostsWhatItKnows() throws Exception {
+        String tag = UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+        String project = id(call(post("/projects"), json(Map.of("projectName", "Plan resources " + tag, "ownerId", DEMO_OWNER))), "projectId");
+        String kwh = "kwh" + tag.toLowerCase();
+        String kwhId = id(call(post("/units"), json(Map.of("unitCode", kwh, "unitName", "kilowatt hour " + tag, "unitType", "energy"))),
+            "unitId");
+        String dough = id(call(post("/items"), json(Map.of("projectId", project, "itemCode", "PR-DOUGH-" + tag, "itemName", "dough",
+            "unitId", "unit_kg", "unitCost", 2.5))), "itemId");
+        String power = id(call(post("/items"), json(Map.of("projectId", project, "itemCode", "PR-KWH-" + tag, "itemName", "electricity",
+            "unitId", kwhId, "unitCost", 0.2))), "itemId");
+        String water = item(project, "PR-WATER-" + tag, "unit_l");
+        String bread = item(project, "PR-BREAD-" + tag, "unit_ea");
+        stock(project, dough, 5, tag);
+        stock(project, power, 1000, tag + "P");
+        call(post("/suppliers"), json(Map.of("projectId", project, "supplierName", "Mill " + tag))).andExpect(status().isOk());
+        Graph graph = new Graph(project, "Bread " + tag);
+        String bake = graph.node("Bake");
+        graph.port(bake, "input", dough, 1, "kg");
+        String energyPort = id(call(post("/process-ios"), json(Map.of("processId", bake, "direction", "input", "itemId", power,
+            "quantity", 3, "unit", kwh, "resourceType", "energy", "requiredYn", "N"))), "processIoId");
+        call(post("/process-ios"), json(Map.of("processId", bake, "direction", "input", "itemId", water, "quantity", 2, "unit", "l",
+            "resourceType", "water", "requiredYn", "N"))).andExpect(status().isOk());
+        String loaves = graph.port(bake, "output", bread, 1, "ea");
+        // 3 minutes a loaf: 10 loaves take half an hour, so 30 kWh averages 60 kWh per hour.
+        requirements(bake, Map.of("kind", "time", "amount", 3, "unit", "min", "per", "output_unit"));
+        graph.publish();
+        // The factory's limits (decision 5): its owner only, energy or water.
+        String limits = "/projects/" + project + "/resource-capacities";
+        Map<String, Object> energyLimit = Map.of("resourceType", "energy", "unit", kwh, "amount", 10, "per", "hour");
+        mockMvc.perform(put(limits).contentType(MediaType.APPLICATION_JSON).content(json(Map.of("capacities", List.of(energyLimit))))
+                .header("Authorization", "Bearer " + jwtProvider.generateAccessToken("plan-outsider")))
+            .andExpect(status().isForbidden());
+        call(put(limits), json(Map.of("capacities", List.of(Map.of("resourceType", "steam", "unit", "kg", "amount", 1, "per", "hour")))))
+            .andExpect(status().isBadRequest());
+        call(put(limits), json(Map.of("capacities", List.of(energyLimit,
+                Map.of("resourceType", "water", "unit", "l", "amount", 100, "per", "day")))))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(2));
+        call(get(limits)).andExpect(jsonPath("$.data[?(@.resourceType == 'energy')].amount").value(hasItem(10.0)));
+
+        Map<String, Object> target = Map.of("processIoId", loaves, "quantity", 10, "unit", "ea");
+        String row = "$.data.requirements[?(@.itemId == '%s')]";
+        var plan = objectMapper.readTree(call(post("/workflows/" + graph.workflow + "/plan-previews"), json(Map.of("target", target)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath(row.formatted(dough) + ".resourceType").value(hasItem("material")))
+            .andExpect(jsonPath(row.formatted(dough) + ".shortage").value(hasItem(5.0)))
+            .andExpect(jsonPath(row.formatted(dough) + ".cost").value(hasItem(25.0)))
+            .andExpect(jsonPath(row.formatted(power) + ".resourceType").value(hasItem("energy")))
+            .andExpect(jsonPath(row.formatted(power) + ".at").value(hasItem(energyPort)))
+            .andExpect(jsonPath(row.formatted(power) + ".needed").value(hasItem(30.0)))
+            .andExpect(jsonPath(row.formatted(power) + ".available").value(hasItem(org.hamcrest.Matchers.nullValue())))
+            .andExpect(jsonPath(row.formatted(power) + ".shortage").value(hasItem(org.hamcrest.Matchers.nullValue())))
+            .andExpect(jsonPath(row.formatted(power) + ".cost").value(hasItem(6.0)))
+            .andExpect(jsonPath(row.formatted(water) + ".resourceType").value(hasItem("water")))
+            .andExpect(jsonPath(row.formatted(water) + ".cost").value(hasItem(org.hamcrest.Matchers.nullValue())))
+            .andExpect(jsonPath("$.data.limits[?(@.kind == 'stock')]").value(org.hamcrest.Matchers.hasSize(1)))
+            // 60 kWh an hour is above the 10 the factory has; 20 l in a day is within 100.
+            .andExpect(jsonPath("$.data.limits[?(@.kind == 'resource-capacity')].at").value(org.hamcrest.Matchers.contains("energy")))
+            .andExpect(jsonPath("$.data.limits[?(@.kind == 'resource-capacity')].message").value(hasItem(
+                "Energy averages 60 " + kwh + " per hour over the plan, above the factory's 10 " + kwh + " per hour.")))
+            .andExpect(jsonPath("$.data.feasible").value(true))
+            .andExpect(jsonPath("$.data.buildable").value(5))
+            .andExpect(jsonPath("$.data.resources[?(@.resourceType == 'energy')].needed").value(hasItem(30.0)))
+            .andExpect(jsonPath("$.data.resources[?(@.resourceType == 'energy')].cost").value(hasItem(6.0)))
+            .andExpect(jsonPath("$.data.resources[?(@.resourceType == 'water')].needed").value(hasItem(20.0)))
+            .andExpect(jsonPath("$.data.costs[?(@.resourceType == 'water')].unknown").value(hasItem(1)))
+            .andExpect(jsonPath("$.data.totalCost").value(31.0))
+            .andExpect(jsonPath("$.data.basis.available['" + power + "']").doesNotExist())
+            .andReturn().getResponse().getContentAsString()).path("data");
+
+        // Confirming orders the dough that is short, not the electricity.
+        var made = objectMapper.readTree(call(post("/workflows/" + graph.workflow + "/plan-confirmations"), json(Map.of("target", target,
+            "basis", objectMapper.convertValue(plan.path("basis"), Map.class), "requestId", "pr-" + tag, "supplierName", "Mill " + tag)))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+        call(get("/purchase-orders/" + made.path("purchaseOrderIds").path(0).asText())).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.lines.length()").value(1))
+            .andExpect(jsonPath("$.data.lines[0].itemId").value(dough));
+    }
+
+    /**
+     * A recycling loop planned through (docs/architecture/adr/ADR-048-plan-through-loops.md): Cut passes what arrives, a Split
+     * sends 20% of it to Regrind (0.9 kg out of 1 kg) and back to Cut, the rest to Pack. 18% comes back each round, so 1,000
+     * parts need 1,250 kg through Cut but only 1,025 kg of raw material over ten rounds.
+     */
+    @Test
+    void aRecyclingLoopIsPlannedWithWhatComesBack() throws Exception {
+        String tag = UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+        String raw = item("PL-RAW-" + tag, "unit_kg");
+        String part = item("PL-PART-" + tag, "unit_ea");
+        stock(raw, 2000, tag);
+        Graph graph = new Graph("Recycle " + tag);
+        String receive = graph.node("Receive");
+        String cut = graph.node("Cut");
+        String offcuts = graph.gateway("Offcuts back", "split");
+        String regrind = graph.node("Regrind");
+        String pack = graph.node("Pack");
+        String receiveIn = graph.port(receive, "input", raw, 1, "kg");
+        String receiveOut = graph.port(receive, "output", raw, 1, "kg");
+        String regrindIn = graph.port(regrind, "input", raw, 1, "kg");
+        String regrindOut = graph.port(regrind, "output", raw, 0.9, "kg");
+        String packIn = graph.port(pack, "input", raw, 1, "kg");
+        String packOut = graph.port(pack, "output", part, 1, "ea");
+        graph.link(receive, receiveOut, cut, null, null, null);
+        graph.link(cut, null, offcuts, null, null, null);
+        graph.link(offcuts, null, regrind, regrindIn, "share", 20);
+        String back = graph.link(regrind, regrindOut, cut, null, null, null);
+        graph.link(offcuts, null, pack, packIn, "rest", null);
+        graph.publish();
+
+        String row = "$.data.requirements[?(@.itemId == '%s')]";
+        call(post("/workflows/" + graph.workflow + "/plan-previews"),
+            json(Map.of("target", Map.of("processIoId", packOut, "quantity", 1000, "unit", "ea"))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.feasible").value(true))
+            .andExpect(jsonPath("$.data.requirements.length()").value(1))
+            .andExpect(jsonPath(row.formatted(raw) + ".at").value(hasItem(receiveIn)))
+            .andExpect(jsonPath(row.formatted(raw) + ".needed").value(hasItem(1025.0001)))
+            .andExpect(jsonPath("$.data.nodes[?(@.processId == '" + cut + "')].through").value(hasItem(1250.0)))
+            .andExpect(jsonPath("$.data.nodes[?(@.processId == '" + regrind + "')].batches").value(hasItem(250.0)))
+            .andExpect(jsonPath("$.data.assumptions[?(@.kind == 'loop')].value")
+                .value(hasItem("18% of what passes comes back by " + back + ", for up to 10 rounds")));
+    }
+
     private final class Graph {
         private final String workflow;
 
@@ -279,6 +477,21 @@ class ProductionPlanIntegrationTest extends IntegrationTestSupport {
                 "fromIoId", fromIo, "toIoId", toIo));
             if (lossRate != null) body.put("lossRate", lossRate);
             call(post("/process-connections"), json(body)).andExpect(status().isOk());
+        }
+
+        String gateway(String name, String type) throws Exception {
+            return id(call(post("/processes"), json(Map.of("workflowId", workflow, "processName", name, "nodeType", type))),
+                "processId");
+        }
+
+        /** A connection that may leave or reach a node without a port, or carry a Split's share. */
+        String link(String from, String fromIo, String to, String toIo, String splitKind, Integer splitValue) throws Exception {
+            Map<String, Object> body = new HashMap<>(Map.of("workflowId", workflow, "fromProcessId", from, "toProcessId", to));
+            if (fromIo != null) body.put("fromIoId", fromIo);
+            if (toIo != null) body.put("toIoId", toIo);
+            if (splitKind != null) body.put("splitKind", splitKind);
+            if (splitValue != null) body.put("splitValue", splitValue);
+            return id(call(post("/process-connections"), json(body)), "connectionId");
         }
 
         String publish() throws Exception {

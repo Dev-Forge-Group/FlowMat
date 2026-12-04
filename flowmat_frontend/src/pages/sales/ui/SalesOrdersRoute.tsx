@@ -1,0 +1,210 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { linkQuote } from '../../../entities/crm/api/useCrm'
+import { useItemsQuery } from '../../../entities/catalog/api/useItemsQuery'
+import { usePartnersQuery } from '../../../entities/partner/api/usePartners'
+import { editionAllows, useProjectEditionQuery } from '../../../entities/project/api/useProjectEdition'
+import { useSalesOrderMutations, useSalesOrdersQuery, type SalesOrderDto } from '../../../entities/sales/api/useSalesOrders'
+import { t } from '../../../shared/i18n/t'
+import { errorMessage } from '../../../shared/lib/errorMessage'
+import { OrderPlanPanel } from './OrderPlanPanel'
+import { PlanSuggestionsPanel } from './PlanSuggestionsPanel'
+import { ReservePanel } from './ReservePanel'
+import { ReturnPanel } from './ReturnPanel'
+import { ShipPanel } from './ShipPanel'
+import { formatQty } from '../../../shared/lib/formatQty'
+import {
+  EMPTY_LINE,
+  emptySalesOrderForm,
+  formTotal,
+  lineValue,
+  localToday,
+  salesOrderForm,
+  salesOrderPayload,
+  statusText,
+  type SalesLineForm,
+  type SalesOrderForm,
+} from '../model/salesOrderModel'
+import './sales.css'
+
+/**
+ * Quotes and sales orders (docs/architecture/adr/ADR-053-sales-orders.md). A quote is written for an active customer and changed
+ * whole; confirmed, it becomes an order under the same number and its lines stay. A quote or an order is cancelled with a reason.
+ */
+export function SalesOrdersRoute() {
+  const { projectId = '' } = useParams<{ projectId: string }>()
+  const edition = useProjectEditionQuery(projectId)
+  const query = useSalesOrdersQuery(projectId)
+  const customers = (usePartnersQuery(projectId).data ?? []).filter((one) => one.customer && one.active)
+  const items = (useItemsQuery(projectId).data ?? []).filter((item) => !item.itemStatus || item.itemStatus === 'active')
+  const { create, update, confirm, cancel, close, reopen } = useSalesOrderMutations(projectId)
+  const [open, setOpen] = useState<SalesOrderDto | null>(null)
+  // Opened from a deal (ADR-060 decision 5): its customer is chosen, and the quote saved is linked back to it once.
+  const [search, setSearch] = useSearchParams()
+  const fromDeal = search.get('opportunity')
+  const client = useQueryClient()
+  const [linkedTo, setLinkedTo] = useState<string | null>(null)
+  const [form, setForm] = useState<SalesOrderForm>(() => ({ ...emptySalesOrderForm(localToday(new Date())),
+    partnerId: search.get('partner') ?? '' }))
+  const [dirty, setDirty] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [reason, setReason] = useState('')
+  const [closeReason, setCloseReason] = useState('')
+  const orders = query.data ?? []
+  const editable = !open || open.status === 'quote'
+  const mutations = [create, update, confirm, cancel, close, reopen]
+  const busy = mutations.some((one) => one.isPending)
+  const failed = mutations.find((one) => one.isError)
+  const shownError = formError ?? (failed ? errorMessage(failed.error) : null)
+
+  function start(order: SalesOrderDto | null) {
+    setOpen(order)
+    setForm(order ? salesOrderForm(order) : emptySalesOrderForm(localToday(new Date())))
+    setDirty(false)
+    setFormError(null)
+    setReason('')
+    setCloseReason('')
+    mutations.forEach((one) => one.reset())
+  }
+
+  function change(next: SalesOrderForm) {
+    setForm(next)
+    setDirty(true)
+  }
+
+  function changeLine(at: number, patch: Partial<SalesLineForm>) {
+    change({ ...form, lines: form.lines.map((line, i) => (i === at ? { ...line, ...patch } : line)) })
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    const payload = salesOrderPayload(form)
+    setFormError(payload.error)
+    if (!payload.input) return
+    if (open) {
+      update.mutate({ salesOrderId: open.salesOrderId, input: payload.input, expectedVersion: open.version }, { onSuccess: start })
+    } else create.mutate(payload.input, { onSuccess: (made) => {
+      start(made)
+      if (!fromDeal) return
+      linkQuote(fromDeal, made.salesOrderId).then((deal) => {
+        setLinkedTo(deal.opportunityNumber)
+        setSearch({}, { replace: true })
+        void client.invalidateQueries({ queryKey: ['opportunities', projectId] })
+      }).catch((failure: unknown) => setFormError(errorMessage(failure)))
+    } })
+  }
+
+  return <div className="sales-route">
+    <Link to="/" style={{ fontSize: 13, color: 'var(--accent)' }}>{t('Back to home')}</Link>
+    <h1>{t('Sales orders')}</h1>
+    {linkedTo && <p role="status">{t('The quote is linked to {number}.', { number: linkedTo })}{' '}
+      <Link to={`/projects/${encodeURIComponent(projectId)}/crm`}>{t('Back to the deals')}</Link></p>}
+    <p className="inspector-hint">{t('Write a quote for a customer and confirm it when they order; it keeps its number.')}{' '}
+      <Link to={`/projects/${encodeURIComponent(projectId)}/partners`}>{t('Customers are kept under Partners.')}</Link></p>
+    <div className="sales-layout">
+      <section aria-label={t('Sales order list')} style={{ minWidth: 0, overflowX: 'auto' }}>
+        {editionAllows(edition.data, 'mes') && <PlanSuggestionsPanel projectId={projectId} onOpen={(salesOrderId) => {
+          const found = orders.find((one) => one.salesOrderId === salesOrderId)
+          if (found) start(found)
+        }} />}
+        {query.isPending && <p>{t('Loading sales orders...')}</p>}
+        {query.isError && <p role="alert">{errorMessage(query.error, t('Could not load the sales orders.'))}</p>}
+        {query.isSuccess && orders.length === 0 && <p className="inspector-hint">{t('No quotes yet. Write the first one on the right.')}</p>}
+        {orders.length > 0 && <table aria-label={t('Sales orders')} style={{ width: '100%', textAlign: 'left' }}>
+          <thead><tr>
+            <th>{t('Number')}</th><th>{t('Customer')}</th><th>{t('Status')}</th><th>{t('Order date')}</th><th>{t('Due date')}</th>
+            <th>{t('Value')}</th><th />
+          </tr></thead>
+          <tbody>{orders.map((order) => <tr key={order.salesOrderId} style={{ color: order.status === 'cancelled' ? '#6b7280' : undefined }}>
+            <td>{order.orderNumber}</td>
+            <td>{order.partnerName}</td>
+            <td>{statusText(order.status)}{(order.status === 'confirmed' || order.status === 'closed') && order.shipping !== 'none'
+              ? ` · ${order.shipping === 'full' ? t('shipped') : t('partly shipped')}` : ''}</td>
+            <td>{order.orderDate}</td>
+            <td>{order.dueDate ?? '—'}</td>
+            <td>{formatQty(order.orderValue)}</td>
+            <td><button type="button" aria-label={t('Open {number}', { number: order.orderNumber })} onClick={() => start(order)}>{t('Open')}</button></td>
+          </tr>)}</tbody>
+        </table>}
+      </section>
+
+      <div style={{ minWidth: 0 }}>
+      <form onSubmit={submit} aria-label={open ? open.orderNumber : t('New quote')} style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
+        <h2 style={{ margin: 0 }}>{open ? `${open.orderNumber} · ${statusText(open.status)}` : t('New quote')}</h2>
+        {open?.status === 'cancelled' && <p className="inspector-hint">{t('Cancelled: {reason}', { reason: open.cancelReason ?? '' })}</p>}
+        {open?.status === 'closed' && <p className="inspector-hint">{t('Closed: {reason}', { reason: open.closeReason ?? '' })}</p>}
+        {open && open.status !== 'cancelled' && <Link to={`/projects/${encodeURIComponent(projectId)}/sales/orders/${encodeURIComponent(open.salesOrderId)}/quote`}
+          title={dirty ? t('The print shows the quote as last saved.') : undefined}>
+          {open.status === 'quote' ? t('Print quote') : t('Print order confirmation')}</Link>}
+        <fieldset disabled={!editable || busy} style={{ display: 'grid', gap: 10, border: 0, padding: 0, margin: 0 }}>
+          <label>{t('Customer')}<select value={form.partnerId} onChange={(event) => change({ ...form, partnerId: event.target.value })}>
+            <option value="">{t('Choose a customer')}</option>
+            {open && !customers.some((one) => one.partnerId === open.partnerId) &&
+              <option value={open.partnerId}>{open.partnerName}</option>}
+            {customers.map((one) => <option key={one.partnerId} value={one.partnerId}>{one.partnerName}</option>)}
+          </select></label>
+          <label>{t('Customer order number')}<input value={form.customerReference} maxLength={50}
+            onChange={(event) => change({ ...form, customerReference: event.target.value })} /></label>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <label>{t('Order date')}<input type="date" value={form.orderDate} onChange={(event) => change({ ...form, orderDate: event.target.value })} /></label>
+            <label>{t('Due date')}<input type="date" value={form.dueDate} onChange={(event) => change({ ...form, dueDate: event.target.value })} /></label>
+          </div>
+          <table aria-label={t('Lines')} style={{ width: '100%', textAlign: 'left' }}>
+            <thead><tr><th>{t('Item')}</th><th>{t('Quantity')}</th><th>{t('Unit price')}</th><th>{t('Value')}</th><th /></tr></thead>
+            <tbody>{form.lines.map((line, at) => <tr key={at}>
+              <td><select aria-label={t('Line {n} item', { n: at + 1 })} value={line.itemId} style={{ maxWidth: 150 }}
+                onChange={(event) => changeLine(at, { itemId: event.target.value })}>
+                <option value="">{t('Choose an item')}</option>
+                {open?.lines.filter((saved) => saved.itemId === line.itemId && !items.some((item) => item.itemId === saved.itemId))
+                  .slice(0, 1).map((saved) => <option key={saved.itemId} value={saved.itemId}>{saved.itemCode}</option>)}
+                {items.map((item) => <option key={item.itemId} value={item.itemId}>{item.itemCode} · {item.itemName}</option>)}
+              </select></td>
+              <td><input aria-label={t('Line {n} quantity', { n: at + 1 })} inputMode="decimal" value={line.quantity} style={{ width: 70 }}
+                onChange={(event) => changeLine(at, { quantity: event.target.value })} /></td>
+              <td><input aria-label={t('Line {n} unit price', { n: at + 1 })} inputMode="decimal" value={line.unitPrice} style={{ width: 80 }}
+                onChange={(event) => changeLine(at, { unitPrice: event.target.value })} /></td>
+              <td>{lineValue(line) === null ? '—' : formatQty(lineValue(line))}</td>
+              <td>{form.lines.length > 1 && <button type="button" aria-label={t('Remove line {n}', { n: at + 1 })}
+                onClick={() => change({ ...form, lines: form.lines.filter((_, i) => i !== at) })}>×</button>}</td>
+            </tr>)}</tbody>
+          </table>
+          <button type="button" onClick={() => change({ ...form, lines: [...form.lines, { ...EMPTY_LINE }] })}>{t('Add line')}</button>
+          <p aria-label={t('Total')} style={{ margin: 0 }}>{t('Total')}: {formatQty(formTotal(form))}</p>
+          <label>{t('Note')}<input value={form.note} maxLength={500} onChange={(event) => change({ ...form, note: event.target.value })} /></label>
+          {editable && <button type="submit">{open ? t('Save quote') : t('Add quote')}</button>}
+        </fieldset>
+        {shownError && <p role="alert">{shownError}</p>}
+        {open?.status === 'quote' && <button type="button" disabled={busy || dirty}
+          title={dirty ? t('Save the quote before confirming it.') : undefined}
+          onClick={() => confirm.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version }, { onSuccess: start })}>
+          {t('Confirm order')}</button>}
+        {open?.status === 'confirmed' && <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
+          <label style={{ flex: 1 }}>{t('Reason to close')}<input value={closeReason} maxLength={500}
+            onChange={(event) => setCloseReason(event.target.value)} /></label>
+          <button type="button" disabled={busy || !closeReason.trim()}
+            title={t('Gives up what is left to ship; the order can be reopened.')}
+            onClick={() => close.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version, reason: closeReason.trim() },
+              { onSuccess: start })}>{t('Close order')}</button>
+        </div>}
+        {open?.status === 'closed' && <button type="button" disabled={busy}
+          onClick={() => reopen.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version }, { onSuccess: start })}>
+          {t('Reopen order')}</button>}
+        {open && open.status !== 'cancelled' && <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
+          <label style={{ flex: 1 }}>{t('Reason to cancel')}<input value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} /></label>
+          <button type="button" disabled={busy || !reason.trim()}
+            onClick={() => cancel.mutate({ salesOrderId: open.salesOrderId, expectedVersion: open.version, reason: reason.trim() }, { onSuccess: start })}>
+            {t('Cancel order')}</button>
+        </div>}
+        {open && <button type="button" onClick={() => start(null)}>{t('New quote')}</button>}
+      </form>
+      {open?.status === 'confirmed' && editionAllows(edition.data, 'mes') && <OrderPlanPanel projectId={projectId} order={orders.find((one) => one.salesOrderId === open.salesOrderId) ?? open} />}
+      {open?.status === 'confirmed' && <ReservePanel key={`hold-${open.salesOrderId}`} projectId={projectId}
+        order={orders.find((one) => one.salesOrderId === open.salesOrderId) ?? open} />}
+      {open?.status === 'confirmed' && <ShipPanel key={open.salesOrderId} projectId={projectId} order={open} />}
+      {(open?.status === 'confirmed' || open?.status === 'closed') && <ReturnPanel key={`return-${open.salesOrderId}`}
+        projectId={projectId} order={open} />}
+      </div>
+    </div>
+  </div>
+}
