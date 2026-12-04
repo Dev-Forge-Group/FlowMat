@@ -2,6 +2,8 @@ let inventoryRoutePromise: Promise<typeof import('../../pages/inventory/ui/Inven
 let runsRoutePromise: Promise<typeof import('../../pages/runs/ui/RunsRoute')> | null = null
 let runDetailRoutePromise: Promise<typeof import('../../pages/runs/ui/RunDetailRoute')> | null = null
 let templatesRoutePromise: Promise<typeof import('../../pages/templates/ui/TemplatesRoute')> | null = null
+let partnersRoutePromise: Promise<typeof import('../../pages/partners/ui/PartnersRoute')> | null = null
+let salesRoutePromise: Promise<typeof import('../../pages/sales/ui/SalesOrdersRoute')> | null = null
 let rulesRoutePromise: Promise<typeof import('../../pages/rules/ui/RulesRoute')> | null = null
 
 export function preloadInventoryRoute() {
@@ -27,4 +29,65 @@ export function preloadTemplatesRoute() {
 export function preloadRulesRoute() {
   rulesRoutePromise ??= import('../../pages/rules/ui/RulesRoute')
   return rulesRoutePromise
+}
+
+export function preloadPartnersRoute() {
+  partnersRoutePromise ??= import('../../pages/partners/ui/PartnersRoute')
+  return partnersRoutePromise
+}
+
+export function preloadSalesRoute() {
+  salesRoutePromise ??= import('../../pages/sales/ui/SalesOrdersRoute')
+  return salesRoutePromise
+}
+
+let shipmentNoteRoutePromise: Promise<typeof import('../../pages/sales/ui/ShipmentNoteRoute')> | null = null
+
+export function preloadShipmentNoteRoute() {
+  shipmentNoteRoutePromise ??= import('../../pages/sales/ui/ShipmentNoteRoute')
+  return shipmentNoteRoutePromise
+}
+
+let quotePrintRoutePromise: Promise<typeof import('../../pages/sales/ui/QuotePrintRoute')> | null = null
+
+export function preloadQuotePrintRoute() {
+  quotePrintRoutePromise ??= import('../../pages/sales/ui/QuotePrintRoute')
+  return quotePrintRoutePromise
+}
+
+let billingRoutePromise: Promise<typeof import('../../pages/billing/ui/BillingRoute')> | null = null
+let invoicePrintRoutePromise: Promise<typeof import('../../pages/billing/ui/InvoicePrintRoute')> | null = null
+let receivablesRoutePromise: Promise<typeof import('../../pages/billing/ui/ReceivablesRoute')> | null = null
+let payablesRoutePromise: Promise<typeof import('../../pages/billing/ui/PayablesRoute')> | null = null
+let crmRoutePromise: Promise<typeof import('../../pages/crm/ui/CrmRoute')> | null = null
+let overviewRoutePromise: Promise<typeof import('../../pages/overview/ui/OverviewRoute')> | null = null
+
+export function preloadBillingRoute() {
+  billingRoutePromise ??= import('../../pages/billing/ui/BillingRoute')
+  return billingRoutePromise
+}
+
+export function preloadInvoicePrintRoute() {
+  invoicePrintRoutePromise ??= import('../../pages/billing/ui/InvoicePrintRoute')
+  return invoicePrintRoutePromise
+}
+
+export function preloadReceivablesRoute() {
+  receivablesRoutePromise ??= import('../../pages/billing/ui/ReceivablesRoute')
+  return receivablesRoutePromise
+}
+
+export function preloadPayablesRoute() {
+  payablesRoutePromise ??= import('../../pages/billing/ui/PayablesRoute')
+  return payablesRoutePromise
+}
+
+export function preloadCrmRoute() {
+  crmRoutePromise ??= import('../../pages/crm/ui/CrmRoute')
+  return crmRoutePromise
+}
+
+export function preloadOverviewRoute() {
+  overviewRoutePromise ??= import('../../pages/overview/ui/OverviewRoute')
+  return overviewRoutePromise
 }

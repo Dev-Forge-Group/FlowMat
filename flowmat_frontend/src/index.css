@@ -90,6 +90,18 @@ body {
   color: #fff;
 }
 
+/* Theme and language share the pill; a thin divider sits before the language buttons. */
+.theme-switcher__group {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.theme-switcher__group--language {
+  margin-left: 2px;
+  padding-left: 6px;
+  border-left: 1px solid var(--border);
+}
+
 #root {
   width: 100%;
   max-width: 100%;
@@ -108,6 +120,12 @@ h2 {
   font-family: var(--heading);
   font-weight: 500;
   color: var(--text-h);
+}
+
+/* The home page is drawn dark whatever the theme, so its headings keep the page's own color instead of the theme's. */
+.home-page h1,
+.home-page h2 {
+  color: inherit;
 }
 
 h1 {
@@ -1518,6 +1536,44 @@ code {
   display: none;
 }
 
+/* The row of checks above the canvas (WorkspaceChecks.tsx): Check workflow, Publish revision, Try it and Plan look like
+   buttons (the base layer strips button chrome), and an open panel's button shows it is open. */
+.workspace-checks > button:not(.live-check),
+.workspace-checks > span > button {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  padding: 4px 12px;
+  margin: 0 8px 4px 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.workspace-checks > button:not(.live-check):hover:not(:disabled),
+.workspace-checks > span > button:hover:not(:disabled) {
+  border-color: var(--accent-border);
+}
+
+.workspace-checks > button[aria-expanded='true']:not(.live-check) {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+}
+
+.workspace-checks > .live-check {
+  margin: 0 8px 4px 0;
+}
+
+.workspace-checks button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+:root[data-theme='dark'] .workspace-checks > button:not(.live-check),
+:root[data-theme='dark'] .workspace-checks > span > button {
+  border-color: #3a3d4a;
+  background: #1f2028;
+}
+
 /* The check as drawn (LiveValidation.tsx): one line that turns red while the drawing has errors. */
 .live-check {
   border: 1px solid #cbd5e1;
@@ -1552,6 +1608,58 @@ code {
 .layout-warnings__list {
   max-height: 160px;
   overflow-y: auto;
+}
+
+/* Inspector buttons (node, port, connection, requirements). The base layer strips button chrome, so Create Port and
+   Add Input read as plain text without this. Port rows keep their own look; inline colors (Delete) still win. */
+.inspector button:not(.inspector__port-row) {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  padding: 4px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.inspector button:not(.inspector__port-row):hover:not(:disabled) {
+  border-color: var(--accent-border);
+}
+
+.inspector button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+:root[data-theme='dark'] .inspector button:not(.inspector__port-row) {
+  border-color: #3a3d4a;
+  background: #1f2028;
+}
+
+/* The port form's less common fields (NodeInspector): folded for a plain material port with an item. */
+.inspector__more > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* A one-click fix under its issue (the base layer strips button chrome, so it is drawn here). */
+.validation-issues__action {
+  display: block;
+  margin: 4px 0 0;
+  padding: 3px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent-bg);
+  color: var(--text-h);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.validation-issues__action:hover {
+  background: var(--accent);
+  color: #fff;
 }
 
 .validation-issues__fixes {
