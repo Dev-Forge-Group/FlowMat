@@ -41,10 +41,18 @@ test('sales orders: quote, change, confirm, cancel', async ({ page }) => {
     if (await answerAuth(route, pathname)) return
     const method = request.method()
     if (method === 'GET' && ['/api/projects', '/api/organizations', '/api/notifications'].includes(pathname)) return ok(route, [])
+    // Nothing came back here (ADR-069).
+    if (method === 'GET' && pathname === '/api/sales-returns') return ok(route, [])
     if (method === 'GET' && pathname === '/api/notifications/unread-count') return ok(route, { unread: 0 })
     if (method === 'GET' && pathname === '/api/partners') return ok(route, [customer])
     if (method === 'GET' && pathname === '/api/items') return ok(route, items)
     if (method === 'GET' && pathname === '/api/sales-orders') return ok(route, orders)
+    // Nothing is left to plan here (ADR-065).
+    // Nothing to hold here (ADR-066).
+    if (method === 'GET' && /^\/api\/sales-orders\/[^/]+\/reservation-options$/.test(pathname)) {
+      return ok(route, { salesOrderId: pathname.split('/')[3], orderNumber: 'SO-0001', lines: [] })
+    }
+    if (method === 'GET' && pathname === '/api/sales-order-plan-suggestions') return ok(route, [])
     // A confirmed order shows its shipping panel (ADR-054); nothing is in stock here.
     if (method === 'GET' && pathname === '/api/sales-shipments') return ok(route, [])
     if (method === 'GET' && pathname.endsWith('/shipping-options')) {
