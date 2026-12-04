@@ -71,7 +71,7 @@ configure([rootProject] + contextModules) {
 		implementation 'org.springframework.boot:spring-boot-starter-websocket'
 		implementation 'io.micrometer:micrometer-registry-prometheus'
 
-		implementation platform('software.amazon.awssdk:bom:2.59.0')
+		implementation platform('software.amazon.awssdk:bom:2.59.10')
 		implementation('software.amazon.awssdk:s3') {
 			exclude group: 'software.amazon.awssdk', module: 'apache5-client'
 			exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
@@ -80,9 +80,9 @@ configure([rootProject] + contextModules) {
 
 		// API Documentation
 		implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1'
-		// springdoc 3.1.1 brings Swagger UI 5.32.14, whose DOMPurify OWASP flags (CVE-2026-116803/116804); 5.35.1 is clean (run 249).
+		// springdoc 3.1.1 brings Swagger UI 5.32.14, whose DOMPurify OWASP flags (CVE-2026-116803/116804); 5.35.1 is clean (run 249); 5.36.0 since Dependabot #219.
 		// springdoc.swagger-ui.version in application.yml must name the same version, or the page is not found.
-		implementation 'org.webjars:swagger-ui:5.35.1'
+		implementation 'org.webjars:swagger-ui:5.36.0'
 
 		// JWT
 		implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
