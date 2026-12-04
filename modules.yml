@@ -69,7 +69,7 @@ modules:
   - id: project
     kind: backend-module
     language: java
-    responsibility: 데이터 격리와 접근권한 집행 경계. 프로젝트·멤버·초대·조직
+    responsibility: 데이터 격리와 접근권한 집행 경계. 프로젝트·멤버·초대·조직, 프로젝트가 켜는 모듈(에디션, ADR-059)
     path: flowmat_backend/modules/project
     frontend: [flowmat_frontend/src/entities/project, flowmat_frontend/src/entities/organization]
     depends_on: [platform]
@@ -177,6 +177,72 @@ modules:
     extraction_notes:
       - MES 묶음의 production·quality가 품목과 설비를 외래키로 가리킨다.
 
+  - id: partner
+    kind: backend-module
+    language: java
+    responsibility: 거래처(고객·공급처를 하나의 목록으로). 사업자등록번호, 담당자, 결제 조건(ADR-051)
+    path: flowmat_backend/modules/partner
+    frontend: [flowmat_frontend/src/entities/partner, flowmat_frontend/src/pages/partners]
+    depends_on: [platform, project]
+    contract: publicapi
+    data:
+      foreign_keys_to: [project]
+    status: internal
+    candidate_repository: Dev-Forge-Group/flowmat-crm
+    extraction_notes:
+      - 처음부터 다른 업무 모듈로 외래키 없이 만들었다(ADR-049 결정 1). 다른 모듈은 partner_id만 저장하고 PartnerQuery로 읽는다.
+      - 영업 단위(partner·sales·billing)의 첫 모듈이다. 떼면 자기 표만 옮긴다.
+
+  - id: sales
+    kind: backend-module
+    language: java
+    responsibility: 견적·수주(한 문서가 견적에서 수주가 된다, ADR-053), 출하와 명세서(재고는 inventory 공개 명령으로, ADR-054), 수주 줄의 생산 수요(ADR-055), 수주의 계획 제안(ADR-065), 수주 줄의 재고 예약(inventory 공개 명령으로, ADR-066), 고객 반품(inventory 공개 입고 명령으로, ADR-069)
+    path: flowmat_backend/modules/sales
+    frontend: [flowmat_frontend/src/entities/sales, flowmat_frontend/src/pages/sales]
+    depends_on: [platform, project, partner, catalog, inventory, production]
+    contract: publicapi
+    data:
+      foreign_keys_to: [project]
+    status: internal
+    candidate_repository: Dev-Forge-Group/flowmat-crm
+    extraction_notes:
+      - 처음부터 다른 업무 모듈로 외래키 없이 만들었다(ADR-049 결정 1). 고객은 partner_id, 품목은 item_id로만 가리키고 그때의 이름을 남긴다.
+      - 영업 단위(partner·sales·billing)의 둘째 모듈이다. 출하(E3)는 재고를 inventory의 공개 명령으로만 움직인다.
+
+  - id: billing
+    kind: backend-module
+    language: java
+    responsibility: 회사(공급자) 정보, 출하에서 매출 전표(공급가액·세액), 세금계산서 정보 내보내기(ADR-056), 입금과 전표 배분·미수 연령(ADR-057), 입고에서 매입 전표·지급·미지급 연령(ADR-058), 회계 분개 내보내기(ADR-061), 반품 크레딧 상계(ADR-068, purchasing의 PurchaseCreditGuard 구현), 고객 반품의 마이너스 매출 전표(ADR-070, sales의 ReturnCancelGuard 구현)
+    path: flowmat_backend/modules/billing
+    frontend: [flowmat_frontend/src/entities/billing, flowmat_frontend/src/pages/billing]
+    depends_on: [platform, project, partner, sales, purchasing]
+    contract: none
+    data:
+      foreign_keys_to: [project]
+    status: internal
+    candidate_repository: Dev-Forge-Group/flowmat-crm
+    extraction_notes:
+      - 처음부터 다른 업무 모듈로 외래키 없이 만들었다(ADR-049 결정 1). 출하는 shipment_id, 거래처는 partner_id로만 가리키고 그때의 정보를 남긴다.
+      - 영업 단위(partner·sales·billing)의 셋째 모듈이다. sales의 ShipmentCancelGuard를 구현해 전표가 있는 출하의 취소를 막는다.
+      - 전표·입금·배분은 프로젝트마다 잠금 하나로 줄을 선다(ADR-057 결정 7). 떼어 낼 때 이 잠금과 매출·매입의 표를 함께 옮긴다.
+      - 매입은 purchasing의 PurchaseReceiptQuery로 입고를 읽기만 한다(ADR-058). purchasing은 billing을 모른다.
+
+  - id: crm
+    kind: backend-module
+    language: java
+    responsibility: 거래처 담당자, 연락 기록과 다음 할 일, 영업 기회에서 견적까지(ADR-060)
+    path: flowmat_backend/modules/crm
+    frontend: [flowmat_frontend/src/entities/crm, flowmat_frontend/src/pages/crm]
+    depends_on: [platform, project, partner, sales]
+    contract: none
+    data:
+      foreign_keys_to: [project]
+    status: internal
+    candidate_repository: Dev-Forge-Group/flowmat-crm
+    extraction_notes:
+      - 영업 단위(partner·sales·billing·crm)의 넷째 모듈이다. 거래처는 partner_id, 견적은 sales_order_id로만 가리킨다(ADR-049 결정 1).
+      - sales는 crm을 모른다. 기회에 견적을 잇는 쪽이 crm이고, 견적 상태는 sales의 SalesOrderQuery로 읽는다.
+
   - id: bom
     kind: backend-module
     language: java
@@ -239,10 +305,10 @@ modules:
   - id: purchasing
     kind: backend-module
     language: java
-    responsibility: 공급처, 발주서와 승인, 입고·반품·대변
+    responsibility: 공급처의 구매 조건, 발주서와 승인, 입고·반품·대변. 공급처의 이름·연락처·켜짐은 거래처가 갖는다(ADR-052)
     path: flowmat_backend/modules/purchasing
     frontend: [flowmat_frontend/src/entities/purchasing]
-    depends_on: [platform, project, notification, catalog, inventory, quality]
+    depends_on: [platform, project, notification, catalog, inventory, quality, partner]
     contract: publicapi
     data:
       foreign_keys_to: []
@@ -251,6 +317,7 @@ modules:
     extraction_notes:
       - 다른 모듈과 외래키가 없다. 다른 모듈의 행은 id 값으로만 가리킨다.
       - 입고는 inventory의 공개 명령을 같은 프로세스에서 불러 재고에 반영한다(ADR-027). 서비스로 나누려면 입고와 재고 반영의 원자성을 먼저 정한다.
+      - 공급처는 거래처(partner)의 공개 계약 PartnerQuery·PartnerCommand로 읽고 고친다. 구매의 supplier 행은 거래처 id를 키로 한 구매 조건이다(ADR-052).
       - production이 purchasing의 publicapi를 쓴다.
 
   - id: workforce
@@ -316,15 +383,6 @@ modules:
     candidate_repository: Dev-Forge-Group/flowmat-ai
     extraction_notes:
       - 기능 범위가 정해지지 않았다(FM-AI-001~003 미착수).
-
-  - id: crm
-    kind: backend-module
-    language: java
-    responsibility: 고객·영업 업무. 범위 미정
-    status: proposed
-    candidate_repository: Dev-Forge-Group/flowmat-crm
-    extraction_notes:
-      - CRM 코드는 없다. 범위가 정해지면 이 저장소의 새 모듈로 시작한다.
 
 # 엔티티도, 읽고 쓰는 코드도 없는 테이블. V1이 만든 12개가 여기 있었고 V135(2026-11-14)가 지웠다.
 # 새 테이블은 소유 모듈의 엔티티가 매핑해야 한다. 여기 적는 것은 그럴 수 없는 까닭이 있을 때뿐이다.

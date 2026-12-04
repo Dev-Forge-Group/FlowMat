@@ -1,6 +1,6 @@
 plugins {
 	id 'java'
-	id 'org.springframework.boot' version '3.5.15'
+	id 'org.springframework.boot' version '4.1.3'
 	id 'io.spring.dependency-management' version '1.1.7'
 	id 'jacoco'
 	id 'org.owasp.dependencycheck' version '13.0.0'
@@ -16,8 +16,10 @@ allprojects {
 	version = '0.0.1-SNAPSHOT'
 
 	// Keep the client and core pair aligned; HTTP connectors use a pinned DNS resolver.
-	ext['httpclient5.version'] = '5.6.3'
-	ext['httpcore5.version'] = '5.4.3'
+	ext['httpclient5.version'] = '5.6.5'
+	ext['httpcore5.version'] = '5.4.4'
+	// The Claude SDK (ADR-047) runs on Kotlin; Boot 4.1.3 manages 2.3.21, which OWASP flags (CVE-2026-53914, critical).
+	ext['kotlin.version'] = '2.4.21'
 
 	repositories {
 		mavenCentral()
@@ -54,7 +56,7 @@ configure([rootProject] + contextModules) {
 	// The modules run in one Spring application, so they compile against the application's library set.
 	dependencies {
 		implementation 'org.apache.httpcomponents.client5:httpclient5'
-		implementation 'org.flywaydb:flyway-core'
+		implementation 'org.springframework.boot:spring-boot-starter-flyway'
 		implementation 'org.flywaydb:flyway-database-postgresql'
 		implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 		implementation 'org.springframework.boot:spring-boot-starter-data-redis'
@@ -63,7 +65,9 @@ configure([rootProject] + contextModules) {
 		implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
 		implementation 'org.springframework.boot:spring-boot-starter-security'
 		implementation 'org.springframework.boot:spring-boot-starter-validation'
-		implementation 'org.springframework.boot:spring-boot-starter-web'
+		implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+		// Boot 4 moved to Jackson 3; the code and its JSON contract stay on Jackson 2 for now (ADR-044).
+		implementation 'org.springframework.boot:spring-boot-jackson2'
 		implementation 'org.springframework.boot:spring-boot-starter-websocket'
 		implementation 'io.micrometer:micrometer-registry-prometheus'
 
@@ -75,7 +79,10 @@ configure([rootProject] + contextModules) {
 		implementation 'software.amazon.awssdk:url-connection-client'
 
 		// API Documentation
-		implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.7.0'
+		implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1'
+		// springdoc 3.1.1 brings Swagger UI 5.32.14, whose DOMPurify OWASP flags (CVE-2026-116803/116804); 5.35.1 is clean (run 249).
+		// springdoc.swagger-ui.version in application.yml must name the same version, or the page is not found.
+		implementation 'org.webjars:swagger-ui:5.35.1'
 
 		// JWT
 		implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
@@ -99,10 +106,14 @@ dependencies {
 	developmentOnly 'org.springframework.boot:spring-boot-devtools'
 
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testImplementation 'org.springframework.boot:spring-boot-micrometer-metrics-test'
 	testImplementation 'org.springframework.security:spring-security-test'
+	// The process draft's request is built in a test without the network (ADR-047); same version as modules/workflow.
+	testImplementation 'com.anthropic:anthropic-java:3.13.0'
 	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
-	testImplementation 'org.testcontainers:junit-jupiter'
-	testImplementation 'org.testcontainers:postgresql'
+	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+	testImplementation 'org.testcontainers:testcontainers-postgresql'
 	testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
 	// Runs the flow kernel's WebAssembly module in the JVM for the ADR-040 decision 6 measurement (-Dflow.bench=true).
 	testImplementation 'com.dylibso.chicory:runtime:1.7.5'
@@ -251,6 +262,12 @@ if (testImpactRecord) {
 
 dependencyCheck {
 	formats = ['HTML', 'SARIF', 'JSON']
+	// Where security.yml reads the JSON to list findings by severity and uploads the reports. The plugin's default since
+	// 13.0 is build/reports/dependency-check, which left the summary empty and the artifact missing.
+	outputDirectory = layout.buildDirectory.dir('reports')
+	// Devtools runs only on a developer's machine and is not in the Boot jar; its finding (CVE-2022-31691) is the Spring
+	// Tools editor extension, matched by name. The scan covers what is shipped and what the tests run.
+	skipConfigurations = ['developmentOnly']
 	// Kept under the Gradle user home so CI can cache it between weekly runs (security.yml).
 	data {
 		directory = "${gradle.gradleUserHomeDir}/dependency-check-data"
