@@ -1,11 +1,11 @@
 ---
 name: flowmat-editor-release
-description: FlowMat이 쓰는 편집기(flowmat-editor)를 바꿀 때. 정본은 Dev-Forge-Group/flowmat-editor이고 FlowMat 안의 사본은 고치지 않는다.
+description: FlowMat이 쓰는 편집기(flowmat-editor)를 바꿀 때. 정본은 Dev-Forge-Regime/flowmat-editor이고 FlowMat 안의 사본은 고치지 않는다.
 ---
 
 # 편집기 바꾸기
 
-1. 정본은 `Dev-Forge-Group/flowmat-editor`다. FlowMat의 `flowmat_frontend/src/lib/flowmat-editor`는 릴리스 사본이고, `flowmat_frontend/src/lib/flowmatEditorCopy.test.ts`가 그 내용의 해시와 맞는 릴리스를 적어 둔다.
+1. 정본은 `Dev-Forge-Regime/flowmat-editor`다. FlowMat의 `flowmat_frontend/src/lib/flowmat-editor`는 릴리스 사본이고, `flowmat_frontend/src/lib/flowmatEditorCopy.test.ts`가 그 내용의 해시와 맞는 릴리스를 적어 둔다.
 2. 순서:
    1. 편집기 저장소에서 고치고 그 저장소의 테스트를 통과시킨다.
    2. 버전을 낸다(태그와 패키지). 패키지 발행은 사람이 승인한다.
