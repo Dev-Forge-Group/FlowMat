@@ -2,7 +2,7 @@
 
 > **현행 문서** · 확인 2026-11-14(settingTool `7762b05`, FlowMat `main` V135), BOM 자재 줄 고르기와 작은 것 셋 2026-11-20. 기능을 가져오거나 가져오지 않기로 정하면 같은 변경에서 표를 고친다.
 
-[월간 계획](MONTH-PLAN-2026-11-16.md)의 "optimized_setup 기능 가져오기" 3주차 산출물이다. [Dev-Forge-Group/settingTool](https://github.com/Dev-Forge-Group/settingTool)의 기능을 FlowMat에 대 보고, 가져올 것과 그 순서를 정한다. 문서(`README.md`, `docs/Qt.md`, `docs/SMRT_SPACE.md`, `docs/new_site_setup.md`)와 `Qt/Utils/`의 코드를 읽고 썼다.
+[월간 계획](MONTH-PLAN-2026-11-16.md)의 "optimized_setup 기능 가져오기" 3주차 산출물이다. [Dev-Forge-Regime/settingTool](https://github.com/Dev-Forge-Regime/settingTool)의 기능을 FlowMat에 대 보고, 가져올 것과 그 순서를 정한다. 문서(`README.md`, `docs/Qt.md`, `docs/SMRT_SPACE.md`, `docs/new_site_setup.md`)와 `Qt/Utils/`의 코드를 읽고 썼다.
 
 ## 1. settingTool이 하는 일
 
