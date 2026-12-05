@@ -15824,6 +15824,9 @@
       },
       "SalesShipmentRequest" : {
         "properties" : {
+          "creditReason" : {
+            "type" : "string"
+          },
           "lines" : {
             "items" : {
               "$ref" : "#/components/schemas/SalesShipmentLineRequest"
@@ -15832,6 +15835,9 @@
           },
           "note" : {
             "type" : "string"
+          },
+          "overCreditLimit" : {
+            "type" : "boolean"
           },
           "requestId" : {
             "type" : "string"
@@ -15863,6 +15869,16 @@
             "type" : "string"
           },
           "createdBy" : {
+            "type" : "string"
+          },
+          "creditOverrideAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "creditOverrideBy" : {
+            "type" : "string"
+          },
+          "creditOverrideReason" : {
             "type" : "string"
           },
           "customerReference" : {
