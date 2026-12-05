@@ -1,6 +1,6 @@
 # 제품 가족 작업 기록 (ADR-079)
 
-> **현행 문서** · 시작 2026-12-05. [ADR-079](../architecture/adr/ADR-079-product-family.md)의 단계(P0–P6)마다 바뀐 것, 테스트 결과, 남은 문제, 측정값, 다음 일을 적는다. 결정은 ADR에, 진행은 여기에 쓴다. 끝난 일은 [WORKBOARD](WORKBOARD.md)에도 한 줄 적는다.
+> **현행 문서** · 시작 2026-12-05. [ADR-079](../architecture/adr/ADR-079-product-family.md)의 단계(P0, 트랙 A·B·C)마다 바뀐 것, 테스트 결과, 남은 문제, 측정값, 다음 일을 적는다. 결정은 ADR에, 진행은 여기에 쓴다. 끝난 일은 [WORKBOARD](WORKBOARD.md)에도 한 줄 적는다.
 
 이번 승인(2026-12-05)에 들지 않는 것: ERP·MES·CRM의 물리 DB 분리, `main`에 들어간 마이그레이션 수정, 재고 원장 변경, 운영 배포, 기존 계산 엔진 삭제.
 
@@ -9,7 +9,7 @@
 **바뀐 것**
 
 - ADR-079를 썼다. ADR-049 결정 3과 ADR-050 결정 3의 상태 줄에 "목표 상태로서 ADR-079가 대신한다"를 적었다.
-- 조직 이름을 `Dev-Forge-Regime`으로 바꿨다: `modules.yml`, `AGENTS.md`, 편집기 스킬, 분리 후보, 월간 계획·settingTool 지도, 편집기 사본 테스트의 설명 문구. npm 스코프 `@dev-forge-group`은 식별자라 두었다(P3).
+- 조직 이름을 `Dev-Forge-Regime`으로 바꿨다: `modules.yml`, `AGENTS.md`, 편집기 스킬, 분리 후보, 월간 계획·settingTool 지도, 편집기 사본 테스트의 설명 문구. npm 스코프 `@dev-forge-group`은 식별자라 두었다(A2).
 - `modules.yml`: `workflow`·`flowrun`의 후보 저장소(flowmat-mes)를 지웠다(FlowMat에 남는다). `partner`·`sales`·`billing`의 후보를 flowmat-crm에서 flowmat-erp로 바꿨다(ADR-050의 ERP 에디션과 같게). 저장소 역할 문구를 ADR-079에 맞췄다.
 - 로드맵 §1 저장소 표, §8 "이번 달에 하지 않는 일", §12 P2의 5·6번을 고쳤다. 전사 계획과 분리 후보 문서 머리에 ADR-079를 가리키는 줄을 더했다.
 
@@ -20,24 +20,62 @@
 
 **남은 문제**
 
-- D-ROUTING: `production`이 `workflow`·`flowrun`에 의존하고 외래 키 2개(`production_run → workflow_revision`, `flow_run → production_run`)가 있다. "FlowMat은 업무 제품의 상위가 아니다"와 어긋난다. P5에서 정한다.
+- D-ROUTING: `production`이 `workflow`·`flowrun`에 의존하고 외래 키 2개(`production_run → workflow_revision`, `flow_run → production_run`)가 있다. "FlowMat은 업무 제품의 상위가 아니다"와 어긋난다. 2026-12-05 추가 결정으로 방향을 정했다(ADR-079 결정 4: MES가 Routing의 원본). 표 구조와 이전은 C2에서.
 
-## P2. compute 라이브러리 추출
+**P0 둘째 판(2026-12-05, 추가 결정 반영)**
+
+- ADR-079를 다시 썼다: 공통 엔진과 확장 규격(결정 2), 데이터 주인에 설비·작업자·Routing(결정 3), D-ROUTING(결정 4), 제품별 단독·함께·외부 모드와 원본 전환(결정 5), 도메인 팩(결정 6), 실행기 SPI와 결과 불명확·되돌릴 수 없는 결과(결정 7), 출력의 종류(결정 8), 이벤트 봉투와 공통 플랫폼의 호환(결정 9), 최적화≠AI(결정 11), 위험별 품질 기준(결정 13), 세 트랙(결정 14).
+- 관련 ADR의 상태 줄에 ADR-079를 가리키는 줄을 더했다: ADR-003(9-(b)), ADR-039(결정 3), ADR-043, ADR-055, ADR-059(결정 4).
+- `modules.yml`: `catalog`·`workforce`·`production`에 나눌 방향을 `extraction_notes`로 적었다.
+- 검토안에서 고친 것: 이벤트의 `tenantId`는 조직·프로젝트로, 도메인 팩의 `permissions`는 요청이지 부여가 아니다, 커버리지는 Java 서버 제품에서 바닥(45%·30%)으로 유지(AGENTS.md)하고 다른 저장소는 위험별 검증을 필수로.
+
+## A1. compute 라이브러리 추출
 
 **설계**
 
 - 옮기는 것: `compute/Cargo.toml`·`Cargo.lock`(워크스페이스), `compute/condition-expression`, `compute/flow-kernel`. Git 이력과 함께(`git subtree split`, 경로만 바꾸고 커밋 내용은 그대로).
 - 남기는 것:
   - 고정 입력(`*/fixtures`)의 원본. Java 테스트가 쓰는 계약이고(`ConditionExpressionFixtureTest`, `FlowKernel*FixtureTest`), 프런트 테스트도 읽는다. 경로를 바꾸지 않아 Java·프런트 테스트를 고치지 않는다.
-  - `compute/sequence-optimizer`(Python). AI 단계에서 flowmat-ai로 옮긴다.
+  - `compute/sequence-optimizer`(Python·OR-Tools). 최적화라 옮긴다면 flowmat-compute다(ADR-079 결정 11). 시점은 ADR-039 3단계를 정할 때.
   - 편집기가 싣는 `flowmat_frontend/src/shared/wasm/flowmat_flow_kernel.wasm`.
 - flowmat-compute 쪽: 고정 입력의 사본을 FlowMat 커밋과 함께 적어 두고 자기 CI에서 `cargo test`·WASM 대조를 돌린다. 판은 태그(`v0.1.0` …)로 낸다.
 - FlowMat 쪽: 쓰는 compute 판을 한 파일에 고정한다. `compute.yml`은 그 판을 받아 FlowMat의 고정 입력을 덮어 돌리고, 커밋된 WASM이 그 판의 재현 빌드와 바이트가 같은지 본다. Java가 고정 입력을 바꾸면 이 검사가 실패하므로 지금과 같은 보장이 남는다.
 - 알고리즘은 바꾸지 않는다. 옮기는 PR에는 소스 변경이 없다.
 
-**진행**: 아래 "P2 진행"에 단계마다 적는다.
+**진행**: 아래 "A1 진행"에 단계마다 적는다.
 
-## P3. 편집기 패키지 스코프와 소비 구조 (계획)
+### A1 진행
+
+**1단계: flowmat-compute로 옮기기(2026-12-05, [flowmat-compute#1](https://github.com/Dev-Forge-Regime/flowmat-compute/pull/1))**
+
+- `git filter-repo`로 `compute/Cargo.toml`·`Cargo.lock`·`condition-expression/`·`flow-kernel/`만 남기고 경로를 저장소 루트로 바꿨다. 원래 커밋 15개(2026-11-20 ~ 11-24)의 작성자·날짜·내용이 그대로다. AI 도구의 작성자·공동 작성자 표기는 없다.
+- 옮긴 트리는 FlowMat `94f73cb`의 같은 경로와 파일이 모두 같다(`diff -r`).
+- 저장소 정리 커밋 하나: `build.sh`는 `dist/`에 쓰고 `--check FILE`로 비교한다. 경로 바꿔 붙이기는 그대로(`/compute`, `/cargo`). `FIXTURES_SOURCE`, `scripts/sync-fixtures.sh`, CI, 작성자 표기 검사, README·AGENTS.md·CLAUDE.md, 크레이트 README의 FlowMat 문서 링크를 절대 주소로.
+- 저장소의 첫 커밋(README)과는 병합 커밋으로 이었다. force push는 하지 않았다.
+
+**테스트(로컬, Rust 1.97.0)**
+
+- 두 크레이트: `cargo fmt --check`, `cargo clippy -D warnings`(네이티브·wasm32), `cargo test` 통과.
+- WASM으로 고정 입력: 조건식(생성분 1,500건 포함), flow-kernel `walk.json` 98·`time.json` 67 그래프 통과. 편집기 모듈로 조건식 고정 입력 통과.
+
+**측정값**
+
+| 항목 | 값 |
+|---|---|
+| 편집기 모듈 `flowmat_flow_kernel.wasm` | 660,071바이트, gzip 193,916바이트 |
+| sha256 | `d334e666b9edee05f067f51e6e468110765ca5108db3aef9f8695fa8adc45fc6` |
+| FlowMat에 커밋된 모듈과 | 바이트가 같다(새 위치에서 재현 빌드) |
+| 조건식 단독 모듈 | 204,701바이트 |
+| 깨끗한 release 빌드(flow-kernel, wasm32) | 약 4–7초 |
+
+**남은 문제**
+
+- FlowMat CI가 flowmat-compute를 받으려면 접근이 필요하다. flowmat-compute는 비공개, FlowMat은 공개 저장소다. Actions의 `GITHUB_TOKEN`은 다른 저장소를 읽지 못한다. 선택: (1) flowmat-compute를 공개로 바꾼다(코드는 이미 FlowMat에 공개돼 있다), (2) 읽기 전용 배포 키나 토큰을 FlowMat의 비밀값으로 둔다. 사람이 정한다.
+- 2단계(FlowMat이 판을 고정해 쓰고 원래 소스를 지우기)는 위 접근이 정해진 뒤에 한다. 그때까지 FlowMat의 `compute/`가 살아 있는 사본이고, flowmat-compute는 같은 내용을 `extracting` 상태로 둔다(고치지 않는다).
+
+**다음**: flowmat-compute#1의 CI 통과 뒤 merge, `v0.1.0` 태그. 접근이 정해지면 FlowMat 쪽 2단계 PR.
+
+## A2. 편집기 패키지 스코프와 소비 구조 (계획)
 
 **사실**
 

@@ -174,6 +174,7 @@ modules:
     candidate_repository: Dev-Forge-Regime/flowmat-erp
     extraction_notes:
       - MES 묶음의 production·quality가 품목과 설비를 외래키로 가리킨다.
+      - ADR-079 결정 3(2026-12-05): 품목·단위·환산은 ERP, 설비·설비 달력·정지·전환은 MES의 운영 모델이다. 통째로 flowmat-erp로 옮기지 않고 C2 계획에서 나눈다.
 
   - id: partner
     kind: backend-module
@@ -330,6 +331,8 @@ modules:
       foreign_keys_to: [project]
     status: internal
     candidate_repository: Dev-Forge-Regime/flowmat-mes
+    extraction_notes:
+      - ADR-079 결정 3(2026-12-05): 근무표·교대·출퇴근·작업자 배치는 MES, 노무 단가(원가)는 ERP 쪽으로 나눠 본다. 나누는 일은 C2 계획에서.
 
   - id: production
     kind: backend-module
@@ -347,6 +350,7 @@ modules:
       - 가장 위에 있는 모듈이다. 다른 업무 모듈 9개와 platform·project·notification을 모두 쓴다.
       - inventory가 정의한 PickWorkOrders·WorkOrderAllocations와 quality가 정의한 ProductionRunQuery를 구현한다(ADR-036 결정 6). 저장소를 나누면 이 포트를 바꿀 때마다 두 저장소를 함께 릴리스해야 한다.
       - DB에서 inventory와 서로 외래키로 묶여 있고(stock_allocation → inventory·lot_master, warehouse_task → stock_allocation·work_order), flowrun과 quality가 production_run을 가리킨다. DB를 나누려면 이 외래키부터 없앤다.
+      - ADR-079 결정 4(D-ROUTING, 2026-12-05): 목표 상태에서 MES가 Manufacturing Routing의 원본을 갖고, production_run → workflow_revision 외래 키와 workflow·flowrun 의존을 푼다. C2 계획에서.
 
   # ── 프론트 라이브러리 ───────────────────────────────────────────────────
   - id: editor
