@@ -73,7 +73,13 @@
 - FlowMat CI가 flowmat-compute를 받으려면 접근이 필요하다. flowmat-compute는 비공개, FlowMat은 공개 저장소다. Actions의 `GITHUB_TOKEN`은 다른 저장소를 읽지 못한다. 선택: (1) flowmat-compute를 공개로 바꾼다(코드는 이미 FlowMat에 공개돼 있다), (2) 읽기 전용 배포 키나 토큰을 FlowMat의 비밀값으로 둔다. 사람이 정한다.
 - 2단계(FlowMat이 판을 고정해 쓰고 원래 소스를 지우기)는 위 접근이 정해진 뒤에 한다. 그때까지 FlowMat의 `compute/`가 살아 있는 사본이고, flowmat-compute는 같은 내용을 `extracting` 상태로 둔다(고치지 않는다).
 
-**다음**: flowmat-compute#1의 CI 통과 뒤 merge, `v0.1.0` 태그. 접근이 정해지면 FlowMat 쪽 2단계 PR.
+**결과(2026-12-05)**
+
+- flowmat-compute#1: CI(두 크레이트, 편집기 모듈, 작성자 표기) 모두 통과. 이력을 지키려고 squash가 아닌 병합 커밋으로 merge했다(`7da4b96`, main 커밋 19개).
+- `v0.1.0` 태그는 만들지 못했다. 이 작업 환경의 git 프록시가 태그 push를 403으로 거절했다(브랜치 push는 됨). 사람이 `7da4b96`에 `v0.1.0`을 달아야 한다(`git tag -a v0.1.0 7da4b96 && git push origin v0.1.0`, 또는 GitHub 릴리스).
+- FlowMat PR #243의 백엔드 CI에서 테스트 클래스 514개가 모두 돌았다(`modules.yml`이 바뀌어 건너뛴 것 0). `ModuleCatalogDataTest` 포함.
+
+**다음**: 태그와 접근(위 "남은 문제")이 정해지면 FlowMat 쪽 2단계 PR.
 
 ## A2. 편집기 패키지 스코프와 소비 구조 (계획)
 
